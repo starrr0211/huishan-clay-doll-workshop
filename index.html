@@ -18,6 +18,20 @@
     </section>
 
     <main class="home-scene" id="homeScene" aria-label="惠山泥人工坊首页" hidden>
+      <img class="home-gaze-frame" src="assets/home-gaze-poster.webp" alt="" fetchpriority="high" />
+      <video class="home-gaze-frame home-gaze" id="homeGaze" src="public/home-gaze.mp4" preload="auto" muted playsinline aria-hidden="true"></video>
+      <h1 class="home-title"><img src="assets/home-title.webp" width="914" height="532" alt="来自惠山的泥人" /></h1>
+      <audio id="homeMusic" src="public/home-music.m4a" preload="none" loop hidden></audio>
+      <div class="home-music" id="homeMusicControls">
+        <button class="home-music-icon" id="homeMusicButton" type="button" aria-label="背景音乐音量" aria-expanded="false" aria-controls="homeMusicPanel" title="背景音乐音量">♫</button>
+        <div class="home-music-panel" id="homeMusicPanel" hidden>
+          <div class="home-music-heading">
+            <label for="homeMusicVolume">背景音乐音量</label>
+            <output id="homeMusicValue" for="homeMusicVolume">40%</output>
+          </div>
+          <input id="homeMusicVolume" type="range" min="0" max="100" step="1" value="40" />
+        </div>
+      </div>
       <div class="shelf-choices" aria-label="体验入口">
         <button class="shelf-object shelf-book" id="openStorybook" type="button">
           <span class="object-glow" aria-hidden="true"></span>
@@ -30,6 +44,14 @@
           <span class="shelf-label"><b>开始制作</b><small>亲手完成一尊大阿福</small></span>
         </button>
       </div>
+      <dialog class="patience-dialog-card story-required-dialog" id="storyRequiredDialog" aria-labelledby="storyRequiredTitle" aria-describedby="storyRequiredMessage">
+        <h2 id="storyRequiredTitle">请先阅读绘本</h2>
+        <p id="storyRequiredMessage">小朋友们，请先耐心阅读绘本再来尝试制作泥人哦</p>
+        <form method="dialog">
+          <button class="secondary-button" value="close">知道了</button>
+          <button class="primary-button" value="read" autofocus>去阅读</button>
+        </form>
+      </dialog>
     </main>
 
     <main class="workshop-shell" id="workshopShell" hidden>
@@ -250,12 +272,14 @@
       </header>
       <div class="storybook-stage">
         <article class="storybook-book" id="storybookBook">
-          <div class="storybook-art"><img id="storybookImage" src="assets/book-cover.webp" alt="绘本插图" decoding="async" /></div>
-          <div class="storybook-copy">
-            <p id="storybookKicker">绘本封面</p>
-            <h2 id="storybookTitle">来自惠山的泥人</h2>
-            <div id="storybookText"></div>
-            <span class="storybook-page-number" id="storybookPageNumber">壹</span>
+          <div class="storybook-page" id="storybookPage">
+            <div class="storybook-art"><img id="storybookImage" src="assets/book-cover.webp" alt="绘本封面" /></div>
+            <div class="storybook-copy">
+              <p id="storybookKicker">绘本封面</p>
+              <h2 id="storybookTitle">来自惠山的泥人</h2>
+              <div class="storybook-text" id="storybookText"></div>
+              <span class="storybook-page-number" id="storybookPageNumber"></span>
+            </div>
           </div>
         </article>
       </div>
@@ -264,11 +288,12 @@
           <button id="storybookHome" type="button" aria-label="回到首页" title="回到首页"><span aria-hidden="true">⌂</span></button>
           <i class="storybook-divider" aria-hidden="true"></i>
           <button id="storybookPrev" type="button" aria-label="上一页" title="上一页"><span aria-hidden="true">‹</span></button>
-          <strong id="storybookCounter" aria-live="polite">1 / 4</strong>
+          <strong id="storybookCounter" aria-live="polite">封面</strong>
           <button id="storybookNext" type="button" aria-label="下一页" title="下一页"><span aria-hidden="true">›</span></button>
           <i class="storybook-divider" aria-hidden="true"></i>
           <button id="storybookTocButton" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="storybookToc" title="目录"><span aria-hidden="true">▤</span></button>
         </div>
+        <p class="storybook-status" id="storybookStatus" role="status"></p>
         <aside class="storybook-toc" id="storybookToc" aria-label="绘本目录" hidden>
           <div class="storybook-toc-heading"><small>CONTENTS</small><strong>绘本目录</strong></div>
           <div class="storybook-dots" id="storybookDots"></div>

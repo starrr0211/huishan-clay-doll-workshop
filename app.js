@@ -1,5 +1,6 @@
 const STORAGE_KEY = "huishan-clay-workshop";
 const WORKS_STORAGE_KEY = "huishan-clay-workshop-saved-works";
+const STORY_READ_KEY = "huishan-storybook-read";
 const DRYING_DURATION = 5000;
 const KNEADING_FRAMES = [
   "assets/kneading-0.webp",
@@ -28,6 +29,13 @@ const STORY_PAGES = [
     text: "<p>江南惠山脚下，泥土经过一双双巧手，变成了笑意盈盈的大阿福。</p><blockquote>翻开绘本，听泥土讲述自己的故事。</blockquote>",
   },
   {
+    image: "assets/story-opening.webp",
+    kicker: "正文 · 第 1 页",
+    title: "惠山山乡",
+    alt: "惠山山乡线稿，群山间有炊烟、村舍与田埂",
+    spread: true,
+  },
+  {
     image: "assets/kneading-1.webp",
     kicker: "第一章 · 一捧泥土",
     title: "揉出细腻与柔韧",
@@ -40,13 +48,12 @@ const STORY_PAGES = [
     text: "<p>泥料填进模具，轻轻压实，再经过脱模和修整，大阿福的笑脸渐渐清晰。</p><p>晾干之后，它便拥有了承载色彩的身体。</p>",
   },
   {
-    image: "新建文件夹/衣服.png",
+    image: "assets/story-painted-doll.webp",
     kicker: "第三章 · 彩绘点睛",
     title: "一笔一色皆是祝福",
     text: "<p>鲜亮的衣裳、怀中的吉祥物和喜庆纹样，让大阿福有了独一无二的神采。</p><blockquote>一双巧手，捏出美好；一尊泥人，守护平安。</blockquote>",
   },
 ];
-const STORY_PAGE_NUMBERS = ["壹", "贰", "叁", "肆"];
 const storyImagePreloads = new Map();
 const kneadingFramePreloads = new Map();
 const moldAssetPreloads = new Map();
@@ -86,12 +93,16 @@ function preloadLateStageAssets() {
 }
 
 function preloadStoryImage(pageIndex) {
-  const page = STORY_PAGES[pageIndex];
-  if (!page || storyImagePreloads.has(page.image)) return;
-  const preload = new Image();
-  preload.decoding = "async";
-  preload.src = page.image;
-  storyImagePreloads.set(page.image, preload);
+  const { image: source } = STORY_PAGES[pageIndex];
+  if (!storyImagePreloads.has(source)) {
+    const image = new Image();
+    image.src = source;
+    storyImagePreloads.set(source, image.decode().then(() => image).catch(() => {
+      storyImagePreloads.delete(source);
+      return null;
+    }));
+  }
+  return storyImagePreloads.get(source);
 }
 
 const stages = [
@@ -242,6 +253,11 @@ const $ = (selector) => document.querySelector(selector);
 const stepList = $("#stepList");
 const introScreen = $("#introScreen");
 const homeScene = $("#homeScene");
+const homeGaze = $("#homeGaze");
+const homeMusic = $("#homeMusic");
+const homeMusicButton = $("#homeMusicButton");
+const homeMusicPanel = $("#homeMusicPanel");
+const homeMusicVolume = $("#homeMusicVolume");
 const workshopShell = $("#workshopShell");
 const storybookView = $("#storybookView");
 const stageImage = $("#stageImage");
@@ -279,7 +295,16 @@ const dryingCountdown = $("#dryingCountdown");
 const dryingBar = $("#dryingBar");
 const paintAssetLayers = $("#paintAssetLayers");
 let storyPageIndex = 0;
-let storyTurning = false;
+let storyTargetIndex = 0;
+let storyRequest = 0;
+let storyAnimation;
+let storyReadThrough = 0;
+let storyFinished = false;
+try {
+  storyFinished = localStorage.getItem(STORY_READ_KEY) === "true";
+} catch (_) {
+  // Reading can still be completed when browser storage is unavailable.
+}
 
 function loadState() {
   try {
@@ -344,10 +369,19 @@ function showExperienceView(view) {
     const overlay = $(selector);
     if (overlay) overlay.hidden = true;
   });
-  if (view !== "storybook") closeStorybookToc();
+  if (view !== "storybook") {
+    closeStorybookToc();
+    storyRequest += 1;
+    storyAnimation?.cancel();
+  }
   introScreen.hidden = true;
   introScreen.classList.remove("is-leaving");
   homeScene.hidden = view !== "home";
+  if (view === "home") playHomeMusic();
+  else {
+    homeMusic.pause();
+    setHomeMusicPanel(false);
+  }
   workshopShell.hidden = view !== "workshop";
   storybookView.hidden = view !== "storybook";
   document.body.dataset.view = view;
@@ -359,9 +393,69 @@ function showExperienceView(view) {
   if (view === "workshop" && state.stage === 4) ensurePaintAssets();
 }
 
+// Frames where the character looks left, straight at the viewer, and right.
+const gazeFrames = [0.15, 1.82, 4.55];
+let gazePosition = 0.5;
+let gazeFrameRequest = 0;
+
+function updateHomeGaze() {
+  gazeFrameRequest = 0;
+  if (homeScene.hidden || homeGaze.readyState < 1 || homeGaze.seeking) return;
+
+  const side = gazePosition < 0.5 ? 0 : 1;
+  const amount = gazePosition * 2 - side;
+  const target = Math.min(homeGaze.duration, gazeFrames[side] + amount * (gazeFrames[side + 1] - gazeFrames[side]));
+  if (Math.abs(homeGaze.currentTime - target) >= 1 / 30) homeGaze.currentTime = target;
+  else if (homeGaze.readyState >= 2) homeScene.classList.add("has-gaze-video");
+}
+
+function queueHomeGaze() {
+  if (!gazeFrameRequest) gazeFrameRequest = requestAnimationFrame(updateHomeGaze);
+}
+
+window.addEventListener("mousemove", (event) => {
+  if (homeScene.hidden) return;
+  gazePosition = Math.max(0, Math.min(1, event.clientX / (window.innerWidth - 1)));
+  queueHomeGaze();
+}, { passive: true });
+homeGaze.addEventListener("loadeddata", queueHomeGaze);
+homeGaze.addEventListener("seeked", queueHomeGaze);
+homeGaze.addEventListener("error", () => homeScene.classList.remove("has-gaze-video"));
+
+function playHomeMusic() {
+  if (homeMusicVolume.valueAsNumber > 0 && homeMusic.paused) homeMusic.play().catch(() => {});
+}
+
+function setHomeMusicPanel(open) {
+  homeMusicPanel.hidden = !open;
+  homeMusicButton.setAttribute("aria-expanded", String(open));
+}
+
+function updateHomeMusicVolume() {
+  const volume = homeMusicVolume.valueAsNumber;
+  homeMusic.volume = volume / 100;
+  homeMusic.muted = volume === 0;
+  $("#homeMusicValue").value = `${volume}%`;
+  homeMusicVolume.setAttribute("aria-valuetext", `${volume}%`);
+  if (!homeScene.hidden) playHomeMusic();
+}
+
+homeMusicButton.addEventListener("click", () => {
+  setHomeMusicPanel(homeMusicPanel.hidden);
+  if (!homeMusicPanel.hidden) homeMusicVolume.focus();
+  playHomeMusic();
+});
+homeMusicVolume.addEventListener("input", updateHomeMusicVolume);
+document.addEventListener("click", (event) => {
+  if (!homeMusicPanel.hidden && !event.target.closest("#homeMusicControls")) setHomeMusicPanel(false);
+});
+updateHomeMusicVolume();
+
 function enterHomeFromIntro() {
   if (introScreen.classList.contains("is-leaving")) return;
   homeScene.hidden = false;
+  playHomeMusic();
+  queueHomeGaze();
   document.body.dataset.view = "home";
   introScreen.classList.add("is-leaving");
   const schedulePreload = window.requestIdleCallback || ((callback) => window.setTimeout(callback, 250));
@@ -376,83 +470,130 @@ function enterHomeFromIntro() {
   }, 760);
 }
 
-function applyStoryCopy(pageIndex = storyPageIndex) {
-  const page = STORY_PAGES[pageIndex];
+function applyStoryPage(image) {
+  const page = STORY_PAGES[storyPageIndex];
+  $("#storybookPage").classList.toggle("is-spread", Boolean(page.spread));
+  const currentImage = $("#storybookImage");
+  if (!image && currentImage.getAttribute("src") !== page.image) {
+    image = new Image();
+    image.src = page.image;
+  }
+  if (image && image !== currentImage) {
+    image.id = "storybookImage";
+    currentImage.replaceWith(image);
+  }
+  (image || currentImage).alt = page.alt || `${page.title}绘本插图`;
   $("#storybookKicker").textContent = page.kicker;
   $("#storybookTitle").textContent = page.title;
-  $("#storybookText").innerHTML = page.text;
-  $("#storybookPageNumber").textContent = STORY_PAGE_NUMBERS[pageIndex];
-}
-
-function applyStoryImage(pageIndex = storyPageIndex) {
-  const page = STORY_PAGES[pageIndex];
-  $("#storybookImage").src = page.image;
-  $("#storybookImage").alt = `${page.title}绘本插图`;
+  $("#storybookText").innerHTML = page.text || "";
+  $("#storybookPageNumber").textContent = storyPageIndex || "";
+  $("#storybookCounter").textContent = storyPageIndex ? `${storyPageIndex} / ${STORY_PAGES.length - 1}` : "封面";
+  applyStoryNavigation();
+  $("#storybookDots").querySelectorAll("[data-story-page]").forEach((button, index) => {
+    button.classList.toggle("active", index === storyPageIndex);
+    if (index === storyPageIndex) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
 }
 
 function applyStoryNavigation() {
-  $("#storybookCounter").textContent = `${storyPageIndex + 1} / ${STORY_PAGES.length}`;
-  $("#storybookPrev").disabled = storyPageIndex === 0;
-  $("#storybookNext").disabled = storyPageIndex === STORY_PAGES.length - 1;
-  $("#storybookDots").innerHTML = STORY_PAGES.map((page, index) => (
-    `<button class="storybook-toc-item${index === storyPageIndex ? " active" : ""}" data-story-page="${index}" type="button">
-      <span>${String(index + 1).padStart(2, "0")}</span><span><small>${page.kicker}</small><b>${page.title}</b></span>
-    </button>`
-  )).join("");
+  $("#storybookPrev").disabled = storyTargetIndex === 0;
+  $("#storybookNext").disabled = storyTargetIndex === STORY_PAGES.length - 1;
 }
 
-function applyStoryPage() {
-  preloadStoryImage(storyPageIndex);
-  preloadStoryImage(storyPageIndex + 1);
-  applyStoryImage();
-  applyStoryCopy();
-  applyStoryNavigation();
-}
+$("#storybookDots").innerHTML = STORY_PAGES.map((page, index) => (
+  `<button class="storybook-toc-item" data-story-page="${index}" type="button">
+    <span>${index ? String(index).padStart(2, "0") : "封面"}</span><span><small>${page.kicker}</small><b>${page.title}</b></span>
+  </button>`
+)).join("");
 
 function closeStorybookToc() {
   $("#storybookToc").hidden = true;
   $("#storybookTocButton").setAttribute("aria-expanded", "false");
 }
 
-function turnStoryPage(nextPage) {
-  if (storyTurning || nextPage === storyPageIndex || nextPage < 0 || nextPage >= STORY_PAGES.length) return;
-  storyTurning = true;
-  const book = $("#storybookBook");
-  const movingForward = nextPage > storyPageIndex;
-  const currentPage = STORY_PAGES[storyPageIndex];
-  const targetPage = STORY_PAGES[nextPage];
-  const leaf = document.createElement("div");
-  const copyPage = movingForward ? currentPage : targetPage;
-  const artPage = movingForward ? targetPage : currentPage;
-  const copyPageIndex = movingForward ? storyPageIndex : nextPage;
-  leaf.className = `storybook-leaf ${movingForward ? "turn-forward" : "turn-backward"}`;
-  leaf.setAttribute("aria-hidden", "true");
-  leaf.innerHTML = `
-    <div class="storybook-leaf-face storybook-leaf-front">
-      <p>${copyPage.kicker}</p>
-      <h2>${copyPage.title}</h2>
-      <div class="storybook-leaf-text">${copyPage.text}</div>
-      <span class="storybook-page-number">${STORY_PAGE_NUMBERS[copyPageIndex]}</span>
-    </div>
-    <div class="storybook-leaf-face storybook-leaf-back">
-      <img src="${artPage.image}" alt="" />
+function copyStorySpread(page) {
+  const copy = page.cloneNode(true);
+  copy.removeAttribute("id");
+  copy.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
+  return copy;
+}
+
+function animateStoryTurn(page, previous, forward) {
+  const turn = document.createElement("div");
+  turn.className = `storybook-turn ${forward ? "is-forward" : "is-backward"}`;
+  turn.setAttribute("aria-hidden", "true");
+  turn.innerHTML = `
+    <div class="storybook-turn-rest"></div>
+    <div class="storybook-turn-leaf">
+      <div class="storybook-turn-face storybook-turn-front"></div>
+      <div class="storybook-turn-face storybook-turn-back"></div>
     </div>`;
-  book.append(leaf);
-  book.classList.add("turning", movingForward ? "turning-forward" : "turning-backward");
-  book.setAttribute("aria-busy", "true");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const turnDuration = reducedMotion ? 120 : 780;
-  if (movingForward) applyStoryCopy(nextPage);
-  window.setTimeout(() => {
-    storyPageIndex = nextPage;
-    applyStoryPage();
-  }, turnDuration * .48);
-  window.setTimeout(() => {
-    leaf.remove();
-    book.classList.remove("turning", "turning-forward", "turning-backward");
-    book.removeAttribute("aria-busy");
-    storyTurning = false;
-  }, turnDuration + 30);
+  turn.querySelector(".storybook-turn-rest").append(previous);
+  turn.querySelector(".storybook-turn-front").append(previous.cloneNode(true));
+  turn.querySelector(".storybook-turn-back").append(copyStorySpread(page));
+  page.after(turn);
+
+  const leaf = turn.querySelector(".storybook-turn-leaf");
+  const animation = leaf.animate([
+    { transform: "rotateY(0deg)" },
+    { transform: `rotateY(${forward ? -180 : 180}deg)` },
+  ], { duration: 590, easing: "cubic-bezier(.44,.10,.31,1)", fill: "forwards" });
+  storyAnimation = animation;
+  function cleanUp() {
+    turn.remove();
+    if (storyAnimation === animation) storyAnimation = undefined;
+  }
+  animation.finished.then(cleanUp, cleanUp);
+  return animation.finished;
+}
+
+async function turnStoryPage(nextPage) {
+  if (nextPage === storyTargetIndex || nextPage < 0 || nextPage >= STORY_PAGES.length) return;
+  const request = ++storyRequest;
+  const status = $("#storybookStatus");
+  storyTargetIndex = nextPage;
+  status.textContent = "";
+  applyStoryNavigation();
+  if (nextPage === storyPageIndex) return;
+
+  const image = await preloadStoryImage(nextPage);
+  if (request !== storyRequest) return;
+  if (!image) {
+    storyTargetIndex = storyPageIndex;
+    applyStoryNavigation();
+    status.textContent = "插图加载失败，请再翻一次。";
+    return;
+  }
+
+  await storyAnimation?.finished.catch(() => {});
+  if (request !== storyRequest) return;
+
+  const page = $("#storybookPage");
+  const forward = nextPage > storyPageIndex;
+  const motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const previous = motion ? copyStorySpread(page) : null;
+  storyPageIndex = nextPage;
+  applyStoryPage(image);
+  if (previous) {
+    try {
+      await animateStoryTurn(page, previous, forward);
+    } catch (_) {
+      return;
+    }
+  }
+  if (!storyFinished && nextPage === storyReadThrough + 1) {
+    storyReadThrough = nextPage;
+    if (storyReadThrough === STORY_PAGES.length - 1) {
+      storyFinished = true;
+      status.textContent = "绘本读完啦，回到首页就可以开始制作泥人了。";
+      try {
+        localStorage.setItem(STORY_READ_KEY, "true");
+      } catch (_) {
+        // Keep the workshop unlocked until this page closes.
+      }
+    }
+  }
 }
 
 function renderWorksHistory() {
@@ -1171,17 +1312,34 @@ $("#closePatienceDialog").addEventListener("click", () => {
 introScreen.addEventListener("click", enterHomeFromIntro);
 $("#openStorybook").addEventListener("click", () => {
   storyPageIndex = 0;
+  storyTargetIndex = 0;
+  $("#storybookStatus").textContent = "";
   applyStoryPage();
+  STORY_PAGES.forEach((_, index) => preloadStoryImage(index));
   closeStorybookToc();
   showExperienceView("storybook");
 });
-$("#openWorkshop").addEventListener("click", () => showExperienceView("workshop"));
+const storyRequiredDialog = $("#storyRequiredDialog");
+$("#openWorkshop").addEventListener("click", () => {
+  if (storyFinished) {
+    showExperienceView("workshop");
+    return;
+  }
+  storyRequiredDialog.returnValue = "";
+  storyRequiredDialog.showModal();
+});
+storyRequiredDialog.addEventListener("close", () => {
+  if (storyRequiredDialog.returnValue === "read") {
+    $("#openStorybook").click();
+    $("#storybookNext").focus();
+  }
+});
 $("#storybookHome").addEventListener("click", () => {
   closeStorybookToc();
   showExperienceView("home");
 });
-$("#storybookPrev").addEventListener("click", () => turnStoryPage(storyPageIndex - 1));
-$("#storybookNext").addEventListener("click", () => turnStoryPage(storyPageIndex + 1));
+$("#storybookPrev").addEventListener("click", () => turnStoryPage(storyTargetIndex - 1));
+$("#storybookNext").addEventListener("click", () => turnStoryPage(storyTargetIndex + 1));
 $("#storybookTocButton").addEventListener("click", () => {
   const toc = $("#storybookToc");
   toc.hidden = !toc.hidden;
@@ -1843,6 +2001,11 @@ $("#finishButton").addEventListener("click", async () => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !homeMusicPanel.hidden) {
+    setHomeMusicPanel(false);
+    homeMusicButton.focus();
+    return;
+  }
   if (event.key === "Escape" && !storybookView.hidden) {
     if (!$("#storybookToc").hidden) {
       closeStorybookToc();
