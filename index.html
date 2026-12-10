@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=3" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -19,9 +19,8 @@
 
     <main class="home-scene" id="homeScene" aria-label="惠山泥人工坊首页" hidden>
       <img class="home-gaze-frame" src="assets/home-gaze-poster.webp" alt="" fetchpriority="high" />
-      <video class="home-gaze-frame home-gaze" id="homeGaze" src="public/home-gaze.mp4" preload="auto" muted playsinline aria-hidden="true"></video>
       <h1 class="home-title"><img src="assets/home-title.webp" width="914" height="532" alt="来自惠山的泥人" /></h1>
-      <audio id="homeMusic" src="public/home-music.m4a" preload="none" loop hidden></audio>
+      <audio id="homeMusic" src="public/home-music-lite.m4a" preload="none" loop hidden></audio>
       <div class="home-music" id="homeMusicControls">
         <button class="home-music-icon" id="homeMusicButton" type="button" aria-label="背景音乐音量" aria-expanded="false" aria-controls="homeMusicPanel" title="背景音乐音量">♫</button>
         <div class="home-music-panel" id="homeMusicPanel" hidden>
@@ -94,7 +93,7 @@
           <div class="mold-target-outline" id="moldTargetOutline" aria-hidden="true">
             <span>放置位置</span>
           </div>
-          <img class="front-mold" id="frontMold" src="assets/front-mold.webp" alt="大阿福正面模具" loading="eager" decoding="async" />
+          <img class="front-mold" id="frontMold" src="assets/front-mold.webp" alt="大阿福正面模具" loading="lazy" decoding="async" />
           <svg class="clay-fill-surface" id="clayFillSurface" viewBox="0 0 300 380" role="img" aria-label="按住泥土向四个方向拉伸，填满大阿福轮廓" hidden>
             <defs>
               <clipPath id="dafuSilhouette">
@@ -126,10 +125,10 @@
             <span data-fill-direction="left">←</span>
           </div>
           <button class="drag-piece clay-piece" id="clayPiece" type="button" aria-label="拖动泥坯放入正面模具">
-            <img src="assets/clay-piece.webp" alt="泥坯" draggable="false" loading="eager" decoding="async" />
+            <img src="assets/clay-piece.webp" alt="泥坯" draggable="false" loading="lazy" decoding="async" />
           </button>
           <button class="drag-piece back-mold-piece" id="backMoldPiece" type="button" aria-label="拖动背面模具对齐定位线" hidden>
-            <img src="assets/back-mold.webp" alt="背面模具" draggable="false" loading="eager" decoding="async" />
+            <img src="assets/back-mold.webp" alt="背面模具" draggable="false" loading="lazy" decoding="async" />
           </button>
           <div class="magnet-hint" id="magnetHint" aria-live="polite">定位线靠近了，松开即可吸附</div>
           <div class="mold-phase-badge" id="moldPhaseBadge">第 1 步 · 放入泥坯</div>
@@ -142,8 +141,8 @@
             </button>
           </div>
           <div class="trim-figure" id="trimFigure">
-            <img class="trim-image trim-image-clean" src="assets/clay-figure.webp" alt="修整完成的大阿福" draggable="false" loading="eager" decoding="async" />
-            <img class="trim-image trim-image-rough" id="trimRoughImage" src="assets/trim-rough.webp" alt="刚脱模、边缘带有溢泥的大阿福" draggable="false" loading="eager" decoding="async" />
+            <img class="trim-image trim-image-clean" src="assets/clay-figure.webp" alt="修整完成的大阿福" draggable="false" loading="lazy" decoding="async" />
+            <img class="trim-image trim-image-rough" id="trimRoughImage" src="assets/trim-rough.webp" alt="刚脱模、边缘带有溢泥的大阿福" draggable="false" loading="lazy" decoding="async" />
             <svg class="trim-guide" id="trimGuide" viewBox="0 0 1000 1240" role="img" aria-label="沿大阿福外轮廓的修整提示线">
               <g class="trim-guide-base" aria-hidden="true">
                 <path d="M155 450 C175 270 300 145 500 140 C700 145 825 270 845 450"></path>
@@ -175,8 +174,8 @@
             </div>
             <div class="drying-track"><span id="dryingBar"></span></div>
           </div>
-          <img id="stageImage" class="stage-image" src="assets/kneading-0.webp" alt="当前制作阶段的惠山泥人素材" decoding="async" />
-          <img id="kneadingBlendImage" class="kneading-blend-image" src="assets/kneading-1.webp" alt="" aria-hidden="true" decoding="async" />
+          <img id="stageImage" class="stage-image" alt="当前制作阶段的惠山泥人素材" decoding="async" />
+          <img id="kneadingBlendImage" class="kneading-blend-image" alt="" aria-hidden="true" decoding="async" />
           <div class="paint-asset-layers" id="paintAssetLayers" aria-hidden="true" hidden>
             <div class="paint-asset-layer" data-paint-layer="clothes"><img alt="" /></div>
             <div class="paint-asset-layer paint-pattern-layer" data-paint-pattern-layer><img alt="" /></div>
@@ -300,6 +299,6 @@
         </aside>
       </footer>
     </section>
-    <script src="app.js"></script>
+    <script src="app.js?v=3"></script>
   </body>
 </html>

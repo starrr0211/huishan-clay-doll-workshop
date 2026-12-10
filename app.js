@@ -1,6 +1,6 @@
 const STORAGE_KEY = "huishan-clay-workshop";
 const WORKS_STORAGE_KEY = "huishan-clay-workshop-saved-works";
-const STORY_READ_KEY = "huishan-storybook-read";
+const STORY_READ_KEY = "huishan-storybook-read-v2";
 const DRYING_DURATION = 5000;
 const KNEADING_FRAMES = [
   "assets/kneading-0.webp",
@@ -28,31 +28,29 @@ const STORY_PAGES = [
     title: "来自惠山的泥人",
     text: "<p>江南惠山脚下，泥土经过一双双巧手，变成了笑意盈盈的大阿福。</p><blockquote>翻开绘本，听泥土讲述自己的故事。</blockquote>",
   },
-  {
-    image: "assets/story-opening.webp",
-    kicker: "正文 · 第 1 页",
-    title: "惠山山乡",
-    alt: "惠山山乡线稿，群山间有炊烟、村舍与田埂",
+  ...[
+    "惠山山乡",
+    "溪边与田间",
+    "树下听故事",
+    "花枝与月亮",
+    "村外的脚印",
+    "林间的角兽",
+    "奔跑的鸡鸭与山羊",
+    "打开院门",
+    "村落里的大角兽",
+    "张开双手的大阿福",
+    "走向树林",
+    "与角兽相遇",
+    "大阿福的笑声",
+    "捂住耳朵的角兽",
+    "村边的角兽",
+    "大阿福抱着小兽",
+    "村口相迎",
+  ].map((title, index) => ({
+    image: `assets/story-page-${String(index + 1).padStart(2, "0")}.webp`,
+    title,
     spread: true,
-  },
-  {
-    image: "assets/kneading-1.webp",
-    kicker: "第一章 · 一捧泥土",
-    title: "揉出细腻与柔韧",
-    text: "<p>做泥人先要揉泥。反复按压、推揉，把空气赶出去，让泥料细腻柔软。</p><p>这一步看似简单，却决定了泥人能否牢固成形。</p>",
-  },
-  {
-    image: "assets/home-doll.webp",
-    kicker: "第二章 · 模印成形",
-    title: "从模具里诞生",
-    text: "<p>泥料填进模具，轻轻压实，再经过脱模和修整，大阿福的笑脸渐渐清晰。</p><p>晾干之后，它便拥有了承载色彩的身体。</p>",
-  },
-  {
-    image: "assets/story-painted-doll.webp",
-    kicker: "第三章 · 彩绘点睛",
-    title: "一笔一色皆是祝福",
-    text: "<p>鲜亮的衣裳、怀中的吉祥物和喜庆纹样，让大阿福有了独一无二的神采。</p><blockquote>一双巧手，捏出美好；一尊泥人，守护平安。</blockquote>",
-  },
+  })),
 ];
 const storyImagePreloads = new Map();
 const kneadingFramePreloads = new Map();
@@ -97,10 +95,11 @@ function preloadStoryImage(pageIndex) {
   if (!storyImagePreloads.has(source)) {
     const image = new Image();
     image.src = source;
-    storyImagePreloads.set(source, image.decode().then(() => image).catch(() => {
-      storyImagePreloads.delete(source);
+    const ready = image.decode().then(() => image).catch(() => {
+      if (storyImagePreloads.get(source) === ready) storyImagePreloads.delete(source);
       return null;
-    }));
+    });
+    storyImagePreloads.set(source, ready);
   }
   return storyImagePreloads.get(source);
 }
@@ -253,7 +252,7 @@ const $ = (selector) => document.querySelector(selector);
 const stepList = $("#stepList");
 const introScreen = $("#introScreen");
 const homeScene = $("#homeScene");
-const homeGaze = $("#homeGaze");
+const homeGazePoster = $(".home-gaze-frame");
 const homeMusic = $("#homeMusic");
 const homeMusicButton = $("#homeMusicButton");
 const homeMusicPanel = $("#homeMusicPanel");
@@ -377,8 +376,11 @@ function showExperienceView(view) {
   introScreen.hidden = true;
   introScreen.classList.remove("is-leaving");
   homeScene.hidden = view !== "home";
-  if (view === "home") playHomeMusic();
-  else {
+  if (view === "home") {
+    playHomeMusic();
+    preloadHomeGazeFrames();
+    queueHomeGaze();
+  } else {
     homeMusic.pause();
     setHomeMusicPanel(false);
   }
@@ -386,41 +388,65 @@ function showExperienceView(view) {
   storybookView.hidden = view !== "storybook";
   document.body.dataset.view = view;
   if (view === "workshop") {
-    preloadMoldAssets();
-    preloadLateStageAssets();
     if (state.stage === 0) preloadKneadingFrames();
+    else preloadMoldAssets();
+    if (state.stage >= 2) preloadLateStageAssets();
+    render();
   }
-  if (view === "workshop" && state.stage === 4) ensurePaintAssets();
 }
 
-// Frames where the character looks left, straight at the viewer, and right.
-const gazeFrames = [0.15, 1.82, 4.55];
-let gazePosition = 0.5;
+// The sequence runs from looking left to looking right. The middle frame is the poster.
+const HOME_GAZE_CENTER = 5;
+const homeGazeFrames = new Map();
+const homeGazeMotion = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+let gazeFramesRequested = false;
+let activeGazeFrame;
+let targetGazeFrame = HOME_GAZE_CENTER;
 let gazeFrameRequest = 0;
 
 function updateHomeGaze() {
   gazeFrameRequest = 0;
-  if (homeScene.hidden || homeGaze.readyState < 1 || homeGaze.seeking) return;
-
-  const side = gazePosition < 0.5 ? 0 : 1;
-  const amount = gazePosition * 2 - side;
-  const target = Math.min(homeGaze.duration, gazeFrames[side] + amount * (gazeFrames[side + 1] - gazeFrames[side]));
-  if (Math.abs(homeGaze.currentTime - target) >= 1 / 30) homeGaze.currentTime = target;
-  else if (homeGaze.readyState >= 2) homeScene.classList.add("has-gaze-video");
+  if (homeScene.hidden) return;
+  const frame = homeGazeMotion.matches ? homeGazeFrames.get(targetGazeFrame) : undefined;
+  if ((!frame && targetGazeFrame !== HOME_GAZE_CENTER && homeGazeMotion.matches) || frame === activeGazeFrame) return;
+  if (activeGazeFrame) activeGazeFrame.hidden = true;
+  if (frame) frame.hidden = false;
+  activeGazeFrame = frame;
 }
 
 function queueHomeGaze() {
   if (!gazeFrameRequest) gazeFrameRequest = requestAnimationFrame(updateHomeGaze);
 }
 
-window.addEventListener("mousemove", (event) => {
-  if (homeScene.hidden) return;
-  gazePosition = Math.max(0, Math.min(1, event.clientX / (window.innerWidth - 1)));
+function preloadHomeGazeFrames() {
+  if (homeScene.hidden || !homeGazeMotion.matches || gazeFramesRequested) return;
+  gazeFramesRequested = true;
+  for (const index of [0, 10, 3, 7, 1, 9, 4, 6, 2, 8]) {
+    const frame = new Image();
+    frame.className = homeGazePoster.className;
+    frame.alt = "";
+    frame.hidden = true;
+    frame.fetchPriority = "low";
+    frame.src = `assets/home-look-${index}.webp`;
+    frame.decode().then(() => {
+      homeGazePoster.after(frame);
+      homeGazeFrames.set(index, frame);
+      if (targetGazeFrame === index) queueHomeGaze();
+    }).catch(() => {});
+  }
+}
+
+homeScene.addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse" || !homeGazeMotion.matches) return;
+  const index = Math.round(Math.max(0, Math.min(1, event.clientX / Math.max(1, innerWidth - 1))) * 10);
+  if (index === targetGazeFrame) return;
+  targetGazeFrame = index;
   queueHomeGaze();
 }, { passive: true });
-homeGaze.addEventListener("loadeddata", queueHomeGaze);
-homeGaze.addEventListener("seeked", queueHomeGaze);
-homeGaze.addEventListener("error", () => homeScene.classList.remove("has-gaze-video"));
+homeGazeMotion.addEventListener("change", () => {
+  preloadHomeGazeFrames();
+  queueHomeGaze();
+});
 
 function playHomeMusic() {
   if (homeMusicVolume.valueAsNumber > 0 && homeMusic.paused) homeMusic.play().catch(() => {});
@@ -455,23 +481,19 @@ function enterHomeFromIntro() {
   if (introScreen.classList.contains("is-leaving")) return;
   homeScene.hidden = false;
   playHomeMusic();
-  queueHomeGaze();
   document.body.dataset.view = "home";
   introScreen.classList.add("is-leaving");
-  const schedulePreload = window.requestIdleCallback || ((callback) => window.setTimeout(callback, 250));
-  schedulePreload(() => {
-    preloadKneadingFrames();
-    preloadMoldAssets();
-  });
   window.setTimeout(() => {
     introScreen.hidden = true;
     introScreen.classList.remove("is-leaving");
     $("#openStorybook").focus();
+    if (!homeScene.hidden) preloadHomeGazeFrames();
   }, 760);
 }
 
 function applyStoryPage(image) {
   const page = STORY_PAGES[storyPageIndex];
+  $("#storybookBook").classList.toggle("is-spread", Boolean(page.spread));
   $("#storybookPage").classList.toggle("is-spread", Boolean(page.spread));
   const currentImage = $("#storybookImage");
   if (!image && currentImage.getAttribute("src") !== page.image) {
@@ -483,7 +505,7 @@ function applyStoryPage(image) {
     currentImage.replaceWith(image);
   }
   (image || currentImage).alt = page.alt || `${page.title}绘本插图`;
-  $("#storybookKicker").textContent = page.kicker;
+  $("#storybookKicker").textContent = page.kicker || "";
   $("#storybookTitle").textContent = page.title;
   $("#storybookText").innerHTML = page.text || "";
   $("#storybookPageNumber").textContent = storyPageIndex || "";
@@ -503,7 +525,7 @@ function applyStoryNavigation() {
 
 $("#storybookDots").innerHTML = STORY_PAGES.map((page, index) => (
   `<button class="storybook-toc-item" data-story-page="${index}" type="button">
-    <span>${index ? String(index).padStart(2, "0") : "封面"}</span><span><small>${page.kicker}</small><b>${page.title}</b></span>
+    <span>${index ? String(index).padStart(2, "0") : "封面"}</span><b>${page.title}</b>
   </button>`
 )).join("");
 
@@ -575,6 +597,7 @@ async function turnStoryPage(nextPage) {
   const previous = motion ? copyStorySpread(page) : null;
   storyPageIndex = nextPage;
   applyStoryPage(image);
+  preloadAdjacentStoryPages();
   if (previous) {
     try {
       await animateStoryTurn(page, previous, forward);
@@ -594,6 +617,14 @@ async function turnStoryPage(nextPage) {
       }
     }
   }
+}
+
+function preloadAdjacentStoryPages() {
+  const adjacent = STORY_PAGES.slice(Math.max(0, storyPageIndex - 1), storyPageIndex + 2);
+  for (const source of storyImagePreloads.keys()) {
+    if (!adjacent.some((page) => page.image === source)) storyImagePreloads.delete(source);
+  }
+  if (storyPageIndex < STORY_PAGES.length - 1) preloadStoryImage(storyPageIndex + 1);
 }
 
 function renderWorksHistory() {
@@ -1236,6 +1267,8 @@ function showToast(message) {
 }
 
 function addDust(x, y, amount = 8) {
+  const dust = $("#clayDust");
+  amount = Math.min(amount, 24 - dust.childElementCount);
   for (let i = 0; i < amount; i += 1) {
     const dot = document.createElement("i");
     dot.className = "dust-dot";
@@ -1243,7 +1276,7 @@ function addDust(x, y, amount = 8) {
     dot.style.top = `${y + (Math.random() * 20 - 10)}px`;
     dot.style.setProperty("--dx", `${Math.random() * 80 - 40}px`);
     dot.style.setProperty("--dy", `${Math.random() * -70 - 10}px`);
-    $("#clayDust").append(dot);
+    dust.append(dot);
     dot.addEventListener("animationend", () => dot.remove(), { once: true });
   }
 }
@@ -1315,7 +1348,7 @@ $("#openStorybook").addEventListener("click", () => {
   storyTargetIndex = 0;
   $("#storybookStatus").textContent = "";
   applyStoryPage();
-  STORY_PAGES.forEach((_, index) => preloadStoryImage(index));
+  preloadAdjacentStoryPages();
   closeStorybookToc();
   showExperienceView("storybook");
 });
@@ -1875,6 +1908,7 @@ function updateGestureCursor(event) {
 
 function isClayPoint(event) {
   if (state.stage !== 0 || state.progress[0] >= 100) return false;
+  if (kneadingDrag?.pointerId === event.pointerId) return true;
   const rect = stageImage.getBoundingClientRect();
   if (!rect.width || !rect.height) return false;
   const imageRatio = stageImage.naturalWidth && stageImage.naturalHeight
@@ -1888,7 +1922,6 @@ function isClayPoint(event) {
   const localX = event.clientX - rect.left - offsetX;
   const localY = event.clientY - rect.top - offsetY;
   if (localX < 0 || localY < 0 || localX >= drawnWidth || localY >= drawnHeight) return false;
-  if (kneadingDrag) return true;
   if (!stageImage.complete || !stageImage.naturalWidth) return false;
   if (clayHitSource !== stageImage.currentSrc) {
     clayHitCanvas.width = stageImage.naturalWidth;
@@ -2029,5 +2062,3 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "ArrowLeft") goPrevious();
   if (event.key.toLowerCase() === "s") saveState(true);
 });
-
-render();
