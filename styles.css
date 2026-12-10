@@ -277,7 +277,8 @@ body { margin: 0; min-width: 320px; overflow: hidden; }
 .figure-glow { position: absolute; z-index: 1; width: 70%; height: 70%; border-radius: 50%; background: rgba(255, 232, 196, .28); filter: blur(30px); transition: .4s ease; }
 .figure-wrap.active .figure-glow { transform: scale(1.1); opacity: .7; }
 .figure-wrap.active .stage-image, .figure-wrap.active .kneading-blend-image { transform: translateY(-4px) rotate(-.4deg); }
-.figure-wrap.kneading .stage-image { touch-action: none; user-select: none; }
+.figure-wrap.kneading { touch-action: none; user-select: none; }
+.clay-hovering .figure-wrap.kneading { cursor: none; }
 .figure-wrap.kneading.is-kneading .stage-image, .figure-wrap.kneading.is-kneading .kneading-blend-image { animation: knead-press .48s cubic-bezier(.45,.05,.55,.95) infinite alternate; }
 @keyframes knead-press {
   0% { transform: translateY(-3px) scale(1, 1) rotate(-.35deg); }

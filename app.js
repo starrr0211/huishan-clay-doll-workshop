@@ -102,7 +102,7 @@ const stages = [
     doneImage: KNEADING_FRAMES[6],
     task: "反复揉捏泥团，让泥料变得细腻、柔软、无气泡。",
     tip: "揉泥时用力均匀，直到泥料表面光滑不粘手。",
-    hint: "按住鼠标开始揉泥吧！",
+    hint: "按住泥团，来回拖动揉泥",
     action: "按住拖动",
   },
   {
@@ -1114,7 +1114,6 @@ function renderKneadingVisual() {
   kneadingBar.style.width = `${progress}%`;
   kneadingProgress.classList.toggle("done", progress >= 100);
   figureWrap.classList.toggle("kneading", active && progress < 100);
-  if (!active || progress >= 100) stageImage.style.cursor = "default";
 }
 
 function renderDryingVisual() {
@@ -1898,46 +1897,25 @@ function endTrimDrag(event) {
 trimGuide.addEventListener("pointerup", endTrimDrag);
 trimGuide.addEventListener("pointercancel", endTrimDrag);
 
-const clayHitCanvas = document.createElement("canvas");
-const clayHitContext = clayHitCanvas.getContext("2d", { willReadFrequently: true });
-let clayHitSource = "";
-const KNEADING_PIXELS_PER_PERCENT = 12;
 let kneadingDrag = null;
 
-function updateGestureCursor(event) {
+function moveGestureCursor(event) {
   const rect = stageArea.getBoundingClientRect();
-  gestureCursor.style.left = `${event.clientX - rect.left}px`;
-  gestureCursor.style.top = `${event.clientY - rect.top}px`;
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  gestureCursor.style.left = `${x}px`;
+  gestureCursor.style.top = `${y}px`;
+  return { x, y };
 }
 
 function isClayPoint(event) {
   if (state.stage !== 0 || state.progress[0] >= 100) return false;
-  if (kneadingDrag?.pointerId === event.pointerId) return true;
-  const rect = stageImage.getBoundingClientRect();
+  // Use the stationary wrapper so frame swaps and stretching cannot move the hit area.
+  const rect = figureWrap.getBoundingClientRect();
   if (!rect.width || !rect.height) return false;
-  const imageRatio = stageImage.naturalWidth && stageImage.naturalHeight
-    ? stageImage.naturalWidth / stageImage.naturalHeight
-    : 1;
-  const boxRatio = rect.width / rect.height;
-  const drawnWidth = imageRatio > boxRatio ? rect.width : rect.height * imageRatio;
-  const drawnHeight = imageRatio > boxRatio ? rect.width / imageRatio : rect.height;
-  const offsetX = (rect.width - drawnWidth) / 2;
-  const offsetY = (rect.height - drawnHeight) / 2;
-  const localX = event.clientX - rect.left - offsetX;
-  const localY = event.clientY - rect.top - offsetY;
-  if (localX < 0 || localY < 0 || localX >= drawnWidth || localY >= drawnHeight) return false;
-  if (!stageImage.complete || !stageImage.naturalWidth) return false;
-  if (clayHitSource !== stageImage.currentSrc) {
-    clayHitCanvas.width = stageImage.naturalWidth;
-    clayHitCanvas.height = stageImage.naturalHeight;
-    clayHitContext.clearRect(0, 0, clayHitCanvas.width, clayHitCanvas.height);
-    clayHitContext.drawImage(stageImage, 0, 0);
-    clayHitSource = stageImage.currentSrc;
-  }
-  const pixelX = Math.min(stageImage.naturalWidth - 1, Math.floor(localX / drawnWidth * stageImage.naturalWidth));
-  const pixelY = Math.min(stageImage.naturalHeight - 1, Math.floor(localY / drawnHeight * stageImage.naturalHeight));
-  const pixel = clayHitContext.getImageData(pixelX, pixelY, 1, 1).data;
-  return pixel[3] >= 32 && Math.max(pixel[0], pixel[1], pixel[2]) > 8;
+  const x = (event.clientX - rect.left - rect.width / 2) / (rect.width * .49);
+  const y = (event.clientY - rect.top - rect.height / 2) / (rect.height * .40);
+  return x * x + y * y <= 1;
 }
 
 function updateKneadingProgress() {
@@ -1953,37 +1931,44 @@ function updateKneadingProgress() {
   renderKneadingVisual();
 }
 
-stageImage.addEventListener("pointerdown", (event) => {
-  if (state.stage !== 0 || state.progress[0] >= 100 || !isClayPoint(event)) return;
+figureWrap.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || kneadingDrag || !isClayPoint(event)) return;
   snapshot();
-  kneadingDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, travel: 0 };
+  kneadingDrag = {
+    pointerId: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    travel: 0,
+    pixelsPerPercent: figureWrap.clientWidth * .02,
+  };
+  figureWrap.setPointerCapture(event.pointerId);
   stageArea.classList.add("clay-hovering");
   figureWrap.classList.add("is-kneading");
-  stageImage.setPointerCapture(event.pointerId);
-  updateGestureCursor(event);
+  moveGestureCursor(event);
   event.preventDefault();
 });
 
-stageImage.addEventListener("pointermove", (event) => {
-  if (state.stage !== 0) return;
-  updateGestureCursor(event);
-  const overClay = isClayPoint(event);
-  stageImage.style.cursor = overClay ? "none" : "default";
-  stageArea.classList.toggle("clay-hovering", overClay || Boolean(kneadingDrag));
-  if (!kneadingDrag || kneadingDrag.pointerId !== event.pointerId || !overClay) return;
+figureWrap.addEventListener("pointermove", (event) => {
+  if (state.stage !== 0 || state.progress[0] >= 100) return;
+  if (!kneadingDrag) {
+    const overClay = isClayPoint(event);
+    if (overClay) moveGestureCursor(event);
+    stageArea.classList.toggle("clay-hovering", overClay);
+    return;
+  }
+  if (kneadingDrag.pointerId !== event.pointerId) return;
+  const { x, y } = moveGestureCursor(event);
   const distance = Math.hypot(event.clientX - kneadingDrag.x, event.clientY - kneadingDrag.y);
   kneadingDrag.x = event.clientX;
   kneadingDrag.y = event.clientY;
   kneadingDrag.travel += distance;
-  const increase = Math.floor(kneadingDrag.travel / KNEADING_PIXELS_PER_PERCENT);
+  const increase = Math.floor(kneadingDrag.travel / kneadingDrag.pixelsPerPercent);
   if (!increase) return;
-  kneadingDrag.travel %= KNEADING_PIXELS_PER_PERCENT;
-  const previousProgress = state.progress[0];
-  state.progress[0] = Math.min(100, previousProgress + increase);
+  kneadingDrag.travel %= kneadingDrag.pixelsPerPercent;
+  state.progress[0] = Math.min(100, state.progress[0] + increase);
   updateKneadingProgress();
-  const rect = stageArea.getBoundingClientRect();
-  addDust(event.clientX - rect.left, event.clientY - rect.top, Math.min(3, increase));
-  if (previousProgress < 100 && state.progress[0] >= 100) {
+  addDust(x, y, Math.min(3, increase));
+  if (state.progress[0] >= 100) {
     showToast("揉泥完成，可以进入下一步了");
     endKneading(event);
   }
@@ -1992,19 +1977,18 @@ stageImage.addEventListener("pointermove", (event) => {
 function endKneading(event) {
   if (!kneadingDrag || kneadingDrag.pointerId !== event.pointerId) return;
   kneadingDrag = null;
+  if (figureWrap.hasPointerCapture(event.pointerId)) figureWrap.releasePointerCapture(event.pointerId);
   stageArea.classList.remove("clay-hovering");
   figureWrap.classList.remove("is-kneading");
   saveState();
   render();
 }
 
-stageImage.addEventListener("pointerup", endKneading);
-stageImage.addEventListener("pointercancel", endKneading);
-stageImage.addEventListener("pointerleave", () => {
-  if (!kneadingDrag) {
-    stageArea.classList.remove("clay-hovering");
-    stageImage.style.cursor = "default";
-  }
+figureWrap.addEventListener("pointerup", endKneading);
+figureWrap.addEventListener("pointercancel", endKneading);
+figureWrap.addEventListener("lostpointercapture", endKneading);
+figureWrap.addEventListener("pointerleave", () => {
+  if (!kneadingDrag) stageArea.classList.remove("clay-hovering");
 });
 stageImage.addEventListener("dragstart", (event) => event.preventDefault());
 
