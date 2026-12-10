@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -271,14 +271,8 @@
       </header>
       <div class="storybook-stage">
         <article class="storybook-book" id="storybookBook">
-          <div class="storybook-page" id="storybookPage">
-            <div class="storybook-art"><img id="storybookImage" src="assets/book-cover.webp" alt="绘本封面" /></div>
-            <div class="storybook-copy">
-              <p id="storybookKicker">绘本封面</p>
-              <h2 id="storybookTitle">来自惠山的泥人</h2>
-              <div class="storybook-text" id="storybookText"></div>
-              <span class="storybook-page-number" id="storybookPageNumber"></span>
-            </div>
+          <div class="storybook-page" id="storybookPage" hidden>
+            <div class="storybook-art"><img id="storybookImage" alt="" /></div>
           </div>
         </article>
       </div>
@@ -287,7 +281,7 @@
           <button id="storybookHome" type="button" aria-label="回到首页" title="回到首页"><span aria-hidden="true">⌂</span></button>
           <i class="storybook-divider" aria-hidden="true"></i>
           <button id="storybookPrev" type="button" aria-label="上一页" title="上一页"><span aria-hidden="true">‹</span></button>
-          <strong id="storybookCounter" aria-live="polite">封面</strong>
+          <strong id="storybookCounter" aria-live="polite"></strong>
           <button id="storybookNext" type="button" aria-label="下一页" title="下一页"><span aria-hidden="true">›</span></button>
           <i class="storybook-divider" aria-hidden="true"></i>
           <button id="storybookTocButton" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="storybookToc" title="目录"><span aria-hidden="true">▤</span></button>
@@ -299,6 +293,6 @@
         </aside>
       </footer>
     </section>
-    <script src="app.js?v=3"></script>
+    <script src="app.js?v=4"></script>
   </body>
 </html>

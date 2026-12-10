@@ -22,36 +22,27 @@ const LATE_STAGE_ASSETS = {
   dryFigure: "assets/clay-figure-dry.webp",
 };
 const STORY_PAGES = [
-  {
-    image: "assets/book-cover.webp",
-    kicker: "绘本封面",
-    title: "来自惠山的泥人",
-    text: "<p>江南惠山脚下，泥土经过一双双巧手，变成了笑意盈盈的大阿福。</p><blockquote>翻开绘本，听泥土讲述自己的故事。</blockquote>",
-  },
-  ...[
-    "惠山山乡",
-    "溪边与田间",
-    "树下听故事",
-    "花枝与月亮",
-    "村外的脚印",
-    "林间的角兽",
-    "奔跑的鸡鸭与山羊",
-    "打开院门",
-    "村落里的大角兽",
-    "张开双手的大阿福",
-    "走向树林",
-    "与角兽相遇",
-    "大阿福的笑声",
-    "捂住耳朵的角兽",
-    "村边的角兽",
-    "大阿福抱着小兽",
-    "村口相迎",
-  ].map((title, index) => ({
-    image: `assets/story-page-${String(index + 1).padStart(2, "0")}.webp`,
-    title,
-    spread: true,
-  })),
-];
+  "惠山山乡",
+  "溪边与田间",
+  "树下听故事",
+  "花枝与月亮",
+  "村外的脚印",
+  "林间的角兽",
+  "奔跑的鸡鸭与山羊",
+  "打开院门",
+  "村落里的大角兽",
+  "张开双手的大阿福",
+  "走向树林",
+  "与角兽相遇",
+  "大阿福的笑声",
+  "捂住耳朵的角兽",
+  "村边的角兽",
+  "大阿福抱着小兽",
+  "村口相迎",
+].map((title, index) => ({
+  image: `assets/story-page-${String(index + 1).padStart(2, "0")}.webp`,
+  title,
+}));
 const storyImagePreloads = new Map();
 const kneadingFramePreloads = new Map();
 const moldAssetPreloads = new Map();
@@ -293,11 +284,11 @@ const dryingProgress = $("#dryingProgress");
 const dryingCountdown = $("#dryingCountdown");
 const dryingBar = $("#dryingBar");
 const paintAssetLayers = $("#paintAssetLayers");
-let storyPageIndex = 0;
-let storyTargetIndex = 0;
+let storyPageIndex = -1;
+let storyTargetIndex = -1;
 let storyRequest = 0;
 let storyAnimation;
-let storyReadThrough = 0;
+let storyReadThrough = -1;
 let storyFinished = false;
 try {
   storyFinished = localStorage.getItem(STORY_READ_KEY) === "true";
@@ -493,23 +484,14 @@ function enterHomeFromIntro() {
 
 function applyStoryPage(image) {
   const page = STORY_PAGES[storyPageIndex];
-  $("#storybookBook").classList.toggle("is-spread", Boolean(page.spread));
-  $("#storybookPage").classList.toggle("is-spread", Boolean(page.spread));
   const currentImage = $("#storybookImage");
-  if (!image && currentImage.getAttribute("src") !== page.image) {
-    image = new Image();
-    image.src = page.image;
-  }
-  if (image && image !== currentImage) {
+  if (image !== currentImage) {
     image.id = "storybookImage";
     currentImage.replaceWith(image);
   }
-  (image || currentImage).alt = page.alt || `${page.title}绘本插图`;
-  $("#storybookKicker").textContent = page.kicker || "";
-  $("#storybookTitle").textContent = page.title;
-  $("#storybookText").innerHTML = page.text || "";
-  $("#storybookPageNumber").textContent = storyPageIndex || "";
-  $("#storybookCounter").textContent = storyPageIndex ? `${storyPageIndex} / ${STORY_PAGES.length - 1}` : "封面";
+  image.alt = `${page.title}绘本插图`;
+  $("#storybookPage").hidden = false;
+  $("#storybookCounter").textContent = `${storyPageIndex + 1} / ${STORY_PAGES.length}`;
   applyStoryNavigation();
   $("#storybookDots").querySelectorAll("[data-story-page]").forEach((button, index) => {
     button.classList.toggle("active", index === storyPageIndex);
@@ -519,13 +501,13 @@ function applyStoryPage(image) {
 }
 
 function applyStoryNavigation() {
-  $("#storybookPrev").disabled = storyTargetIndex === 0;
-  $("#storybookNext").disabled = storyTargetIndex === STORY_PAGES.length - 1;
+  $("#storybookPrev").disabled = storyTargetIndex <= 0;
+  $("#storybookNext").disabled = (storyPageIndex < 0 && storyTargetIndex === 0) || storyTargetIndex === STORY_PAGES.length - 1;
 }
 
 $("#storybookDots").innerHTML = STORY_PAGES.map((page, index) => (
   `<button class="storybook-toc-item" data-story-page="${index}" type="button">
-    <span>${index ? String(index).padStart(2, "0") : "封面"}</span><b>${page.title}</b>
+    <span>${String(index + 1).padStart(2, "0")}</span><b>${page.title}</b>
   </button>`
 )).join("");
 
@@ -593,7 +575,7 @@ async function turnStoryPage(nextPage) {
 
   const page = $("#storybookPage");
   const forward = nextPage > storyPageIndex;
-  const motion = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = storyPageIndex >= 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const previous = motion ? copyStorySpread(page) : null;
   storyPageIndex = nextPage;
   applyStoryPage(image);
@@ -1344,13 +1326,13 @@ $("#closePatienceDialog").addEventListener("click", () => {
 });
 introScreen.addEventListener("click", enterHomeFromIntro);
 $("#openStorybook").addEventListener("click", () => {
-  storyPageIndex = 0;
-  storyTargetIndex = 0;
-  $("#storybookStatus").textContent = "";
-  applyStoryPage();
-  preloadAdjacentStoryPages();
+  storyPageIndex = -1;
+  storyTargetIndex = -1;
+  $("#storybookPage").hidden = true;
+  $("#storybookCounter").textContent = "";
   closeStorybookToc();
   showExperienceView("storybook");
+  turnStoryPage(0);
 });
 const storyRequiredDialog = $("#storyRequiredDialog");
 $("#openWorkshop").addEventListener("click", () => {
