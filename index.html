@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -292,7 +292,14 @@
           <div class="storybook-dots" id="storybookDots"></div>
         </aside>
       </footer>
+      <dialog class="patience-dialog-card story-required-dialog" id="storyCompleteDialog" aria-labelledby="storyCompleteTitle">
+        <h2 id="storyCompleteTitle">小朋友们故事已经看完啦，现在你愿意试试怎么制作大阿福吗？</h2>
+        <form method="dialog">
+          <button class="secondary-button" value="later">下次再做</button>
+          <button class="primary-button" value="make" autofocus>愿意</button>
+        </form>
+      </dialog>
     </section>
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=5"></script>
   </body>
 </html>

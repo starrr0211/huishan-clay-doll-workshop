@@ -250,6 +250,8 @@ const homeMusicPanel = $("#homeMusicPanel");
 const homeMusicVolume = $("#homeMusicVolume");
 const workshopShell = $("#workshopShell");
 const storybookView = $("#storybookView");
+const storyCompleteDialog = $("#storyCompleteDialog");
+const storybookNext = $("#storybookNext");
 const stageImage = $("#stageImage");
 const kneadingBlendImage = $("#kneadingBlendImage");
 const stageArea = $("#stageArea");
@@ -492,7 +494,6 @@ function applyStoryPage(image) {
   image.alt = `${page.title}绘本插图`;
   $("#storybookPage").hidden = false;
   $("#storybookCounter").textContent = `${storyPageIndex + 1} / ${STORY_PAGES.length}`;
-  applyStoryNavigation();
   $("#storybookDots").querySelectorAll("[data-story-page]").forEach((button, index) => {
     button.classList.toggle("active", index === storyPageIndex);
     if (index === storyPageIndex) button.setAttribute("aria-current", "page");
@@ -502,7 +503,14 @@ function applyStoryPage(image) {
 
 function applyStoryNavigation() {
   $("#storybookPrev").disabled = storyTargetIndex <= 0;
-  $("#storybookNext").disabled = (storyPageIndex < 0 && storyTargetIndex === 0) || storyTargetIndex === STORY_PAGES.length - 1;
+  const lastPage = STORY_PAGES.length - 1;
+  const canFinish = storyFinished && storyPageIndex === lastPage && storyTargetIndex === lastPage && !storyAnimation;
+  const label = canFinish ? "读完了" : "下一页";
+  storybookNext.disabled = !canFinish && ((storyPageIndex < 0 && storyTargetIndex === 0) || storyTargetIndex === lastPage);
+  storybookNext.classList.toggle("is-finish", canFinish);
+  storybookNext.setAttribute("aria-label", label);
+  storybookNext.title = label;
+  storybookNext.firstElementChild.textContent = canFinish ? label : "›";
 }
 
 $("#storybookDots").innerHTML = STORY_PAGES.map((page, index) => (
@@ -591,7 +599,6 @@ async function turnStoryPage(nextPage) {
     storyReadThrough = nextPage;
     if (storyReadThrough === STORY_PAGES.length - 1) {
       storyFinished = true;
-      status.textContent = "绘本读完啦，回到首页就可以开始制作泥人了。";
       try {
         localStorage.setItem(STORY_READ_KEY, "true");
       } catch (_) {
@@ -599,6 +606,7 @@ async function turnStoryPage(nextPage) {
       }
     }
   }
+  applyStoryNavigation();
 }
 
 function preloadAdjacentStoryPages() {
@@ -1354,7 +1362,21 @@ $("#storybookHome").addEventListener("click", () => {
   showExperienceView("home");
 });
 $("#storybookPrev").addEventListener("click", () => turnStoryPage(storyTargetIndex - 1));
-$("#storybookNext").addEventListener("click", () => turnStoryPage(storyTargetIndex + 1));
+storybookNext.addEventListener("click", () => {
+  if (storybookNext.classList.contains("is-finish")) {
+    storyCompleteDialog.returnValue = "";
+    storyCompleteDialog.showModal();
+  } else turnStoryPage(storyTargetIndex + 1);
+});
+storyCompleteDialog.addEventListener("close", () => {
+  if (storyCompleteDialog.returnValue === "make") {
+    showExperienceView("workshop");
+    $("#homeButton").focus();
+  } else if (storyCompleteDialog.returnValue === "later") {
+    showExperienceView("home");
+    $("#openWorkshop").focus();
+  }
+});
 $("#storybookTocButton").addEventListener("click", () => {
   const toc = $("#storybookToc");
   toc.hidden = !toc.hidden;
@@ -2016,6 +2038,7 @@ $("#finishButton").addEventListener("click", async () => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (storyCompleteDialog.open) return;
   if (event.key === "Escape" && !homeMusicPanel.hidden) {
     setHomeMusicPanel(false);
     homeMusicButton.focus();
@@ -2031,7 +2054,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   if (!storybookView.hidden) {
-    if (event.key === "ArrowRight") $("#storybookNext").click();
+    if (event.key === "ArrowRight" && !storybookNext.disabled && !storybookNext.classList.contains("is-finish")) storybookNext.click();
     if (event.key === "ArrowLeft") $("#storybookPrev").click();
     return;
   }

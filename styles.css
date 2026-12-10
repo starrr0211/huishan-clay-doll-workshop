@@ -125,6 +125,7 @@ body { margin: 0; min-width: 320px; overflow: hidden; }
 .storybook-toolbar button:disabled { cursor: not-allowed; opacity: .28; }
 .storybook-divider { width: 1px; height: 25px; margin: 0 3px; background: rgba(255,248,230,.25); }
 #storybookCounter { min-width: 60px; color: rgba(255,251,239,.9); font-size: 13px; font-weight: 500; letter-spacing: .08em; text-align: center; }
+.storybook-toolbar button.is-finish { width: auto; padding: 0 10px; border-radius: 999px; background: rgba(255,249,230,.14); font-size: 13px; white-space: nowrap; }
 .storybook-toc { position: absolute; left: 50%; bottom: 76px; width: min(330px, calc(100vw - 28px)); overflow: hidden; border: 1px solid rgba(255,245,224,.38); border-radius: 18px; color: #604735; background: rgba(255,248,232,.96); box-shadow: 0 18px 48px rgba(48,28,18,.28); transform: translateX(-50%); backdrop-filter: blur(16px); }
 .storybook-toc-heading { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 18px 12px; border-bottom: 1px solid rgba(112,77,53,.12); }
 .storybook-toc-heading small { color: #b48666; font-size: 9px; letter-spacing: .18em; }
@@ -395,6 +396,7 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
 .patience-dialog-card p { margin: 0 0 20px; color: var(--muted); line-height: 1.8; }
 .story-required-dialog::backdrop { background: rgba(61,38,28,.48); }
 .story-required-dialog form { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#storyCompleteTitle { margin-bottom: 22px; font-size: clamp(18px, 4vw, 22px); line-height: 1.6; letter-spacing: normal; }
 
 .completion-card { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(58, 35, 25, .5); backdrop-filter: blur(12px); }
 .completion-card[hidden] { display: none; }
