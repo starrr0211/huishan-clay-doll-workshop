@@ -231,9 +231,11 @@ let savedWorks = loadSavedWorks();
 let toastTimer;
 let dryingTimer;
 let paintAssetsReady = false;
+let paintAssetsFailed = false;
 let paintAssetsPromise = null;
 const paintHitMasks = {};
-const paintPreparedAssets = {};
+const paintPreparedAssets = { ...PAINT_PREPARED_ASSETS };
+let paintDropPending = false;
 let clothesMaskPixels = null;
 let clothesMaskWidth = 0;
 let clothesMaskHeight = 0;
@@ -642,10 +644,7 @@ function renderWorksHistory() {
 
 async function drawThumbnailLayer(context, source, width, height) {
   if (!source) return;
-  const image = new Image();
-  image.src = source;
-  await loadPaintImage(image);
-  await image.decode?.().catch(() => {});
+  const image = await loadPaintImage(source);
   context.drawImage(image, 0, 0, width, height);
 }
 
@@ -782,17 +781,24 @@ function normalizePaintState() {
   state.progress[4] = paintedCount * 20 + (state.paintPattern ? 20 : 0);
 }
 
-function getSelectedPaintVariant(part) {
-  const config = paintParts[part];
-  return config.variants.find((variant) => variant.asset === state.paintSelections[part]) || config.variants[0];
-}
-
-function loadPaintImage(image) {
-  if (image.complete && image.naturalWidth) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    image.addEventListener("load", resolve, { once: true });
-    image.addEventListener("error", reject, { once: true });
-  });
+async function loadPaintImage(source) {
+  const image = new Image();
+  let timeout;
+  image.src = source;
+  try {
+    await Promise.race([
+      image.decode(),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => {
+          image.removeAttribute("src");
+          reject(new Error(`上色素材加载超时：${source}`));
+        }, 8000);
+      }),
+    ]);
+    return image;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function hexToRgb(color) {
@@ -804,7 +810,15 @@ function hexToRgb(color) {
 }
 
 async function prepareClothesTint(color) {
-  if (!clothesMaskPixels) return;
+  if (!clothesMaskPixels) {
+    const image = await loadPaintImage(CLOTHES_MASK_SOURCE);
+    const mask = document.createElement("canvas");
+    mask.width = clothesMaskWidth = image.naturalWidth;
+    mask.height = clothesMaskHeight = image.naturalHeight;
+    const context = mask.getContext("2d", { willReadFrequently: true });
+    context.drawImage(image, 0, 0);
+    clothesMaskPixels = context.getImageData(0, 0, mask.width, mask.height).data;
+  }
   const canvas = document.createElement("canvas");
   canvas.width = clothesMaskWidth;
   canvas.height = clothesMaskHeight;
@@ -829,24 +843,9 @@ async function prepareClothesTint(color) {
 
 async function preparePaintAssets() {
   try {
-    const clothesMaskImage = new Image();
-    clothesMaskImage.src = CLOTHES_MASK_SOURCE;
-    await loadPaintImage(clothesMaskImage);
-    await clothesMaskImage.decode?.().catch(() => {});
-    const clothesMaskCanvas = document.createElement("canvas");
-    clothesMaskCanvas.width = clothesMaskImage.naturalWidth;
-    clothesMaskCanvas.height = clothesMaskImage.naturalHeight;
-    const clothesMaskContext = clothesMaskCanvas.getContext("2d", { willReadFrequently: true });
-    clothesMaskContext.drawImage(clothesMaskImage, 0, 0);
-    clothesMaskPixels = clothesMaskContext.getImageData(0, 0, clothesMaskCanvas.width, clothesMaskCanvas.height).data;
-    clothesMaskWidth = clothesMaskCanvas.width;
-    clothesMaskHeight = clothesMaskCanvas.height;
-
-    await Promise.all(Object.entries(PAINT_MASK_ASSETS).map(async ([part, source]) => {
-      const image = new Image();
-      image.src = source;
-      await loadPaintImage(image);
-      await image.decode?.().catch(() => {});
+    const masks = Object.entries(PAINT_MASK_ASSETS).map(async ([part, source]) => {
+      if (paintHitMasks[part]) return;
+      const image = await loadPaintImage(source);
       const canvas = document.createElement("canvas");
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
@@ -858,27 +857,25 @@ async function preparePaintAssets() {
         alpha[index] = pixels[pixel];
       }
       paintHitMasks[part] = { width: canvas.width, height: canvas.height, alpha };
-    }));
-    await Promise.all(Object.entries(PAINT_PREPARED_ASSETS).map(async ([asset, source]) => {
-      const image = new Image();
-      image.src = source;
-      await loadPaintImage(image);
-      await image.decode?.().catch(() => {});
-      paintPreparedAssets[asset] = source;
-    }));
+    });
+    await Promise.all([loadPaintImage(stages[4].image), ...masks]);
     if (state.paintAreas.clothes === CLOTHES_MASK_ASSET) await prepareClothesTint(state.clothesColor);
-    paintAssetsReady = true;
-    paintAssetLayers.classList.add("assets-ready");
-    render();
   } catch (error) {
     console.error(error);
-    showToast("上色素材加载失败，请刷新页面重试");
+    paintAssetsFailed = true;
+    if (state.stage === 4) renderOptions();
+    return;
+  }
+  paintAssetsReady = true;
+  if (state.stage === 4) {
+    if (stageImage.complete && !stageImage.naturalWidth) stageImage.src = stages[4].image;
+    render();
   }
 }
 
 function ensurePaintAssets() {
   if (paintAssetsReady) return Promise.resolve();
-  if (!paintAssetsPromise) {
+  if (!paintAssetsFailed && !paintAssetsPromise) {
     paintAssetsPromise = preparePaintAssets().finally(() => {
       if (!paintAssetsReady) paintAssetsPromise = null;
     });
@@ -930,7 +927,8 @@ function renderOptions() {
         <div class="paint-direct-label"><b>最后添加纹样</b><small>${appliedPattern ? `已添加 · ${appliedPattern.label}` : colorsComplete ? "请选择一个纹样" : "完成四个部位后解锁"}</small></div>
         <div class="paint-direct-colors">${paintPatterns.map((pattern) => `<button class="paint-direct-swatch paint-pattern-swatch ${pattern.asset === state.paintPattern ? "applied" : ""}" type="button" data-pattern-swatch data-pattern-asset="${pattern.asset}" style="--swatch:${pattern.color}" aria-label="按住拖动${pattern.label}到衣服" ${paintAssetsReady && colorsComplete ? "" : "disabled"}><i class="paint-color-dot"></i><span>${pattern.label}</span>${pattern.asset === state.paintPattern ? "<em>✓</em>" : ""}</button>`).join("")}</div>
       </div>
-      <p class="paint-list-help">${!paintAssetsReady ? "正在校准上色素材…" : !colorsComplete ? "衣服可直接选色，其他颜色拖到对应部位" : state.paintPattern ? "纹样已添加，也可以拖动其他纹样进行更换" : "最后将一个纹样拖到衣服区域"}</p>
+      <p class="paint-list-help" role="status">${paintAssetsFailed ? "上色素材暂时加载失败。" : !paintAssetsReady ? "正在加载泥人和上色区域…" : !colorsComplete ? "衣服可直接选色，其他颜色拖到对应部位" : state.paintPattern ? "纹样已添加，也可以拖动其他纹样进行更换" : "最后将一个纹样拖到衣服区域"}</p>
+      ${paintAssetsFailed ? '<button class="secondary-button" type="button" data-retry-paint>重新加载</button>' : ""}
     </div>`;
 }
 
@@ -1139,16 +1137,16 @@ function renderPaintRegions() {
 
   paintAssetLayers.querySelectorAll("[data-paint-layer]").forEach((layer) => {
     const part = layer.dataset.paintLayer;
-    const asset = state.paintAreas[part] || getSelectedPaintVariant(part).asset;
+    const asset = state.paintAreas[part];
     const preparedAsset = paintPreparedAssets[asset];
     const image = layer.querySelector("img");
-    if (preparedAsset && image.src !== preparedAsset) image.src = preparedAsset;
-    layer.classList.toggle("visible", Boolean(state.paintAreas[part]));
+    if (preparedAsset && image.getAttribute("src") !== preparedAsset) image.src = preparedAsset;
+    layer.classList.toggle("visible", Boolean(preparedAsset));
   });
   const patternLayer = paintAssetLayers.querySelector("[data-paint-pattern-layer]");
   const preparedPattern = paintPreparedAssets[state.paintPattern];
   const patternImage = patternLayer.querySelector("img");
-  if (preparedPattern && patternImage.src !== preparedPattern) patternImage.src = preparedPattern;
+  if (preparedPattern && patternImage.getAttribute("src") !== preparedPattern) patternImage.src = preparedPattern;
   patternLayer.classList.toggle("visible", Boolean(state.paintPattern));
 }
 
@@ -1223,7 +1221,8 @@ function render() {
   } else {
     kneadingBlendImage.hidden = true;
     kneadingBlendImage.style.opacity = "0";
-    stageImage.src = progress >= 100 && stage.doneImage ? stage.doneImage : stage.image;
+    const source = progress >= 100 && stage.doneImage ? stage.doneImage : stage.image;
+    if (stageImage.getAttribute("src") !== source) stageImage.src = source;
   }
   stageImage.alt = `${stage.name}阶段的惠山泥人制作素材`;
   stageImage.classList.toggle("portrait-source", state.stage >= 1);
@@ -1293,6 +1292,7 @@ function completeCurrentStage() {
     saveState();
     render();
   }
+  if (state.stage === 4 && (!paintAssetsReady || paintDropPending)) return;
   if (state.stage === 4 && state.progress[4] < 100) {
     const paintedCount = Object.values(state.paintAreas).filter(Boolean).length;
     showToast(paintedCount < 4 ? "请先完成脸部、衣服、怀抱物和裤鞋上色" : "请最后选择一个纹样并拖到衣服区域");
@@ -1519,6 +1519,21 @@ async function endPaintDrag(event, canceled = false) {
   document.body.classList.remove("paint-dragging");
   if (canceled || !wasDragged) { renderPaintRegions(); return; }
   if (targetPart === part) {
+    paintDropPending = true;
+    const project = state;
+    try {
+      await loadPaintImage(paintPreparedAssets[variant.asset]);
+    } catch (error) {
+      console.error(error);
+      if (state === project && state.stage === 4 && !workshopShell.hidden) {
+        renderPaintRegions();
+        showToast("这款素材暂时加载失败，请再拖一次");
+      }
+      return;
+    } finally {
+      paintDropPending = false;
+    }
+    if (state !== project || state.stage !== 4 || workshopShell.hidden) return;
     if (kind === "pattern") {
       updateState(() => { state.paintPattern = variant.asset; });
       showToast(`${variant.label}已添加到衣服，制作完成`);
@@ -1536,6 +1551,13 @@ async function endPaintDrag(event, canceled = false) {
   if (kind === "pattern") showPatternError();
   else showPaintError(part, targetPart, variant.colorLabel);
 }
+
+$("#optionGroup").addEventListener("click", (event) => {
+  if (!event.target.closest("[data-retry-paint]")) return;
+  paintAssetsFailed = false;
+  renderOptions();
+  ensurePaintAssets();
+});
 
 $("#optionGroup").addEventListener("change", async (event) => {
   const picker = event.target.closest("[data-clothes-palette]");
@@ -1559,7 +1581,7 @@ $("#optionGroup").addEventListener("change", async (event) => {
 
 $("#optionGroup").addEventListener("pointerdown", (event) => {
   const button = event.target.closest("[data-paint-swatch], [data-pattern-swatch]");
-  if (!button || button.disabled || !paintAssetsReady || state.stage !== 4 || paintDrag) return;
+  if (!button || button.disabled || !paintAssetsReady || state.stage !== 4 || paintDrag || paintDropPending) return;
   const isPattern = button.hasAttribute("data-pattern-swatch");
   const kind = isPattern ? "pattern" : "color";
   const part = isPattern ? "clothes" : button.dataset.paintSwatch;
