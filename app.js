@@ -40,7 +40,7 @@ const STORY_PAGES = [
   "大阿福抱着小兽",
   "村口相迎",
 ].map((title, index) => ({
-  image: `assets/story-page-${String(index + 1).padStart(2, "0")}.webp`,
+  image: index === 0 ? "assets/story-page-01.jpg" : `assets/story-page-${String(index + 1).padStart(2, "0")}.webp`,
   title,
 }));
 const storyImagePreloads = new Map();

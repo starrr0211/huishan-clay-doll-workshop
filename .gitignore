@@ -7,6 +7,7 @@
 !preview-server.cjs
 !assets/
 !assets/*.webp
+!assets/story-page-01.jpg
 !public/
 !public/home-gaze.mp4
 !public/home-music.m4a
