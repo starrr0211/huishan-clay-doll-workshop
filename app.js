@@ -1,6 +1,7 @@
 const STORAGE_KEY = "huishan-clay-workshop";
 const WORKS_STORAGE_KEY = "huishan-clay-workshop-saved-works";
 const STORY_READ_KEY = "huishan-storybook-read-v2";
+const STORY_PROGRESS_KEY = "huishan-storybook-progress-v1";
 const DRYING_DURATION = 5000;
 const TRIM_SEGMENTS = 96;
 const STORY_PAGES = [
@@ -21,10 +22,14 @@ const STORY_PAGES = [
   "村边的角兽",
   "大阿福抱着小兽",
   "村口相迎",
-].map((title, index) => ({
-  image: index === 0 ? "assets/story-page-01.jpg" : `assets/story-page-${String(index + 1).padStart(2, "0")}.webp`,
-  title,
-}));
+].map((title, index) => {
+  const number = String(index + 1).padStart(2, "0");
+  return {
+    image: index === 0 ? "assets/story-page-01.jpg" : `assets/story-page-${number}.webp`,
+    audio: `assets/story-audio-${number}.wav`,
+    title,
+  };
+});
 const storyImagePreloads = new Map();
 
 function preloadStoryImage(pageIndex) {
@@ -153,6 +158,8 @@ const workshopShell = $("#workshopShell");
 const storybookView = $("#storybookView");
 const storyCompleteDialog = $("#storyCompleteDialog");
 const storybookNext = $("#storybookNext");
+const storybookAudio = $("#storybookAudio");
+const storybookListen = $("#storybookListen");
 const stageImage = $("#stageImage");
 const figureWrap = $("#figureWrap");
 const paintWash = $("#paintWash");
@@ -164,13 +171,23 @@ let storyPageIndex = -1;
 let storyTargetIndex = -1;
 let storyRequest = 0;
 let storyAnimation;
-let storyReadThrough = -1;
-let storyFinished = false;
+let storyResumeIndex = null;
+const storyReadPages = new Set();
+let storyAudioIndex = -1;
+let storyPlayRequest = 0;
 try {
-  storyFinished = localStorage.getItem(STORY_READ_KEY) === "true";
+  const legacyComplete = localStorage.getItem(STORY_READ_KEY) === "true";
+  let progress;
+  try { progress = JSON.parse(localStorage.getItem(STORY_PROGRESS_KEY)); } catch (_) {}
+  if (Array.isArray(progress?.read)) {
+    progress.read.filter(isStoryPage).forEach((index) => storyReadPages.add(index));
+    if (storyReadPages.has(progress.last)) storyResumeIndex = progress.last;
+  }
+  if (legacyComplete) STORY_PAGES.forEach((_, index) => storyReadPages.add(index));
 } catch (_) {
   // Reading can still be completed when browser storage is unavailable.
 }
+let storyFinished = storyReadPages.size === STORY_PAGES.length;
 
 function loadState() {
   try {
@@ -246,6 +263,7 @@ function showExperienceView(view) {
   });
   if (view !== "storybook") {
     closeStorybookToc();
+    stopStoryReading();
     storyRequest += 1;
     storyAnimation?.cancel();
   }
@@ -376,30 +394,108 @@ function applyStoryPage(image) {
   image.alt = `${page.title}绘本插图`;
   $("#storybookPage").hidden = false;
   $("#storybookCounter").textContent = `${storyPageIndex + 1} / ${STORY_PAGES.length}`;
+}
+
+function isStoryPage(index) {
+  return Number.isInteger(index) && index >= 0 && index < STORY_PAGES.length;
+}
+
+function saveStoryProgress(index) {
+  storyResumeIndex = index;
+  storyReadPages.add(index);
+  storyFinished = storyReadPages.size === STORY_PAGES.length;
+  try {
+    localStorage.setItem(STORY_PROGRESS_KEY, JSON.stringify({ last: index, read: [...storyReadPages] }));
+    if (storyFinished) localStorage.setItem(STORY_READ_KEY, "true");
+  } catch (_) {
+    // Keep the progress in memory when local storage is unavailable.
+  }
+}
+
+function updateStoryEntry() {
+  const resume = storyResumeIndex !== null;
+  $("#storyEntryLabel").textContent = resume ? "继续上次阅读" : "翻阅绘本";
+  $("#storyEntryDetail").textContent = resume ? `上次读到第 ${storyResumeIndex + 1} 页` : "读一读大阿福的故事";
+}
+
+function renderStoryProgress() {
+  const remaining = STORY_PAGES.length - storyReadPages.size;
+  $("#storybookReadCount").textContent = `已读 ${storyReadPages.size} / ${STORY_PAGES.length}`;
   $("#storybookDots").querySelectorAll("[data-story-page]").forEach((button, index) => {
+    const read = storyReadPages.has(index);
+    button.dataset.read = String(read);
+    button.querySelector(".storybook-toc-state").textContent = read ? "✓ 已读" : "未读";
     button.classList.toggle("active", index === storyPageIndex);
     if (index === storyPageIndex) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
+  const needsCatchUp = remaining > 0 && storyReadPages.has(STORY_PAGES.length - 1) && storyPageIndex >= 0;
+  $("#storybookProgress").hidden = !needsCatchUp;
+  $("#storybookProgressMessage").textContent = needsCatchUp ? `还有 ${remaining} 页故事没看哦` : "";
+  $("#storybookCatchUp").hidden = !needsCatchUp;
+  updateStoryEntry();
 }
 
 function applyStoryNavigation() {
   $("#storybookPrev").disabled = storyTargetIndex <= 0;
-  const lastPage = STORY_PAGES.length - 1;
-  const canFinish = storyFinished && storyPageIndex === lastPage && storyTargetIndex === lastPage && !storyAnimation;
-  const label = canFinish ? "读完了" : "下一页";
-  storybookNext.disabled = !canFinish && ((storyPageIndex < 0 && storyTargetIndex === 0) || storyTargetIndex === lastPage);
-  storybookNext.classList.toggle("is-finish", canFinish);
-  storybookNext.setAttribute("aria-label", label);
-  storybookNext.title = label;
-  storybookNext.firstElementChild.textContent = canFinish ? label : "›";
+  storybookNext.disabled = (storyPageIndex < 0 && storyTargetIndex >= 0) || storyTargetIndex >= STORY_PAGES.length - 1;
+  const settling = storyPageIndex < 0 || storyTargetIndex !== storyPageIndex || Boolean(storyAnimation);
+  storybookListen.disabled = settling;
+  $("#storybookCatchUp").disabled = settling;
 }
 
 $("#storybookDots").innerHTML = STORY_PAGES.map((page, index) => (
   `<button class="storybook-toc-item" data-story-page="${index}" type="button">
-    <span>${String(index + 1).padStart(2, "0")}</span><b>${page.title}</b>
+    <span>${String(index + 1).padStart(2, "0")}</span><b>${page.title}</b><span class="storybook-toc-state"></span>
   </button>`
 )).join("");
+updateStoryEntry();
+
+function showStoryPlayback(state = "stopped") {
+  const playing = state === "playing";
+  $("#storybookListenLabel").textContent = playing ? "暂停朗读" : state === "paused" ? "继续朗读" : "朗读本页";
+  storybookListen.classList.toggle("is-playing", playing);
+  $("[data-story-speaker]").hidden = playing;
+  $("[data-story-pause]").hidden = !playing;
+}
+
+function stopStoryReading() {
+  storyPlayRequest += 1;
+  storybookAudio.pause();
+  if (storyAudioIndex !== -1) storybookAudio.currentTime = 0;
+  storyAudioIndex = -1;
+  showStoryPlayback();
+}
+
+async function toggleStoryReading() {
+  const request = ++storyPlayRequest;
+  $("#storybookStatus").textContent = "";
+  if (!storybookAudio.paused) {
+    storybookAudio.pause();
+    showStoryPlayback("paused");
+    return;
+  }
+  if (storyAudioIndex !== storyPageIndex) {
+    storyAudioIndex = storyPageIndex;
+    storybookAudio.src = STORY_PAGES[storyPageIndex].audio;
+  }
+  try {
+    await storybookAudio.play();
+    if (request === storyPlayRequest) showStoryPlayback("playing");
+  } catch (_) {
+    if (request !== storyPlayRequest) return;
+    stopStoryReading();
+    $("#storybookStatus").textContent = "朗读暂时播不出来，请再点一次。";
+  }
+}
+
+function showStoryInvite() {
+  if (!storyFinished || storyCompleteDialog.open || storybookView.hidden) return;
+  stopStoryReading();
+  closeStorybookToc();
+  storyCompleteDialog.returnValue = "";
+  storyCompleteDialog.showModal();
+}
 
 function closeStorybookToc() {
   $("#storybookToc").hidden = true;
@@ -442,12 +538,15 @@ function animateStoryTurn(page, previous, forward) {
   return animation.finished;
 }
 
-async function turnStoryPage(nextPage) {
-  if (nextPage === storyTargetIndex || nextPage < 0 || nextPage >= STORY_PAGES.length) return;
+async function turnStoryPage(nextPage, { resume = false } = {}) {
+  if (!isStoryPage(nextPage) || nextPage === storyTargetIndex) return;
   const request = ++storyRequest;
   const status = $("#storybookStatus");
+  const resumeNote = $("#storybookResume");
+  stopStoryReading();
   storyTargetIndex = nextPage;
   status.textContent = "";
+  resumeNote.hidden = !resume;
   applyStoryNavigation();
   if (nextPage === storyPageIndex) return;
 
@@ -456,7 +555,7 @@ async function turnStoryPage(nextPage) {
   if (!image) {
     storyTargetIndex = storyPageIndex;
     applyStoryNavigation();
-    status.textContent = "插图加载失败，请再翻一次。";
+    status.textContent = "插图加载失败，可以从目录再试一次。";
     return;
   }
 
@@ -469,24 +568,27 @@ async function turnStoryPage(nextPage) {
   const previous = motion ? copyStorySpread(page) : null;
   storyPageIndex = nextPage;
   applyStoryPage(image);
+  if (resume) resumeNote.textContent = `接着上次读 · 第 ${nextPage + 1} 页`;
+  renderStoryProgress();
   preloadAdjacentStoryPages();
   if (previous) {
+    const animation = animateStoryTurn(page, previous, forward);
+    applyStoryNavigation();
     try {
-      await animateStoryTurn(page, previous, forward);
+      await animation;
     } catch (_) {
       return;
     }
   }
-  if (!storyFinished && nextPage === storyReadThrough + 1) {
-    storyReadThrough = nextPage;
-    if (storyReadThrough === STORY_PAGES.length - 1) {
-      storyFinished = true;
-      try {
-        localStorage.setItem(STORY_READ_KEY, "true");
-      } catch (_) {
-        // Keep the workshop unlocked until this page closes.
-      }
-    }
+  if (storybookView.hidden || storyPageIndex !== nextPage) return;
+  const wasFinished = storyFinished;
+  saveStoryProgress(nextPage);
+  renderStoryProgress();
+  if (!wasFinished && storyFinished) {
+    // Keep the page that completed the book visible behind the invitation.
+    storyTargetIndex = storyPageIndex;
+    storyRequest += 1;
+    showStoryInvite();
   }
   applyStoryNavigation();
 }
@@ -889,13 +991,18 @@ $("#nextButton").addEventListener("click", completeCurrentStage);
 $("#prevButton").addEventListener("click", goPrevious);
 introScreen.addEventListener("click", enterHomeFromIntro);
 $("#openStorybook").addEventListener("click", () => {
+  const resume = storyResumeIndex !== null;
   storyPageIndex = -1;
   storyTargetIndex = -1;
   $("#storybookPage").hidden = true;
   $("#storybookCounter").textContent = "";
+  $("#storybookResume").textContent = "";
   closeStorybookToc();
   showExperienceView("storybook");
-  turnStoryPage(0);
+  storybookView.scrollTop = 0;
+  renderStoryProgress();
+  turnStoryPage(resume ? storyResumeIndex : 0, { resume });
+  $("#storybookHome").focus();
 });
 const storyRequiredDialog = $("#storyRequiredDialog");
 $("#openWorkshop").addEventListener("click", () => {
@@ -909,19 +1016,24 @@ $("#openWorkshop").addEventListener("click", () => {
 storyRequiredDialog.addEventListener("close", () => {
   if (storyRequiredDialog.returnValue === "read") {
     $("#openStorybook").click();
-    $("#storybookNext").focus();
   }
 });
 $("#storybookHome").addEventListener("click", () => {
   closeStorybookToc();
   showExperienceView("home");
+  $("#openStorybook").focus();
 });
 $("#storybookPrev").addEventListener("click", () => turnStoryPage(storyTargetIndex - 1));
-storybookNext.addEventListener("click", () => {
-  if (storybookNext.classList.contains("is-finish")) {
-    storyCompleteDialog.returnValue = "";
-    storyCompleteDialog.showModal();
-  } else turnStoryPage(storyTargetIndex + 1);
+storybookNext.addEventListener("click", () => turnStoryPage(storyTargetIndex + 1));
+storybookListen.addEventListener("click", toggleStoryReading);
+storybookAudio.addEventListener("ended", stopStoryReading);
+$("#storybookCatchUp").addEventListener("click", async () => {
+  closeStorybookToc();
+  await turnStoryPage(STORY_PAGES.findIndex((_, index) => !storyReadPages.has(index)));
+  if (!storybookView.hidden && !storyCompleteDialog.open) {
+    const next = $("#storybookCatchUp");
+    (next.hidden ? storybookListen : next).focus();
+  }
 });
 storyCompleteDialog.addEventListener("close", () => {
   if (storyCompleteDialog.returnValue === "make") {
@@ -936,11 +1048,13 @@ $("#storybookTocButton").addEventListener("click", () => {
   const toc = $("#storybookToc");
   toc.hidden = !toc.hidden;
   $("#storybookTocButton").setAttribute("aria-expanded", String(!toc.hidden));
+  if (!toc.hidden) (toc.querySelector("[aria-current='page']") || toc.querySelector("button")).focus();
 });
 $("#storybookDots").addEventListener("click", (event) => {
   const dot = event.target.closest("[data-story-page]");
   if (!dot) return;
   closeStorybookToc();
+  $("#storybookTocButton").focus();
   turnStoryPage(Number(dot.dataset.storyPage));
 });
 $("#saveButton").addEventListener("click", () => saveState(true));
@@ -2159,10 +2273,11 @@ document.addEventListener("keydown", (event) => {
       return;
     }
     showExperienceView("home");
+    $("#openStorybook").focus();
     return;
   }
   if (!storybookView.hidden) {
-    if (event.key === "ArrowRight" && !storybookNext.disabled && !storybookNext.classList.contains("is-finish")) storybookNext.click();
+    if (event.key === "ArrowRight" && !storybookNext.disabled) storybookNext.click();
     if (event.key === "ArrowLeft") $("#storybookPrev").click();
     return;
   }

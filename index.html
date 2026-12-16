@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=8" />
+    <link rel="stylesheet" href="styles.css?v=9" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -35,7 +35,7 @@
         <button class="shelf-object shelf-book" id="openStorybook" type="button">
           <span class="object-glow" aria-hidden="true"></span>
           <img src="assets/book-cover.webp" alt="《来自惠山的泥人》绘本" draggable="false" decoding="async" />
-          <span class="shelf-label"><b>翻阅绘本</b><small>读一读大阿福的故事</small></span>
+          <span class="shelf-label"><b id="storyEntryLabel">翻阅绘本</b><small id="storyEntryDetail">读一读大阿福的故事</small></span>
         </button>
         <button class="shelf-object shelf-doll" id="openWorkshop" type="button">
           <span class="object-glow" aria-hidden="true"></span>
@@ -498,8 +498,12 @@
 
     <section class="storybook-view" id="storybookView" aria-label="绘本阅读" hidden>
       <header class="storybook-header">
-        <div><small>惠山泥人文化绘本</small><strong>来自惠山的泥人</strong></div>
+        <button class="storybook-button" id="storybookHome" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H3Z"/><path d="M9 20v-7h6v7"/></svg>回首页
+        </button>
+        <h2>来自惠山的泥人</h2>
       </header>
+      <p class="storybook-resume" id="storybookResume" role="status" hidden></p>
       <div class="storybook-stage">
         <article class="storybook-book" id="storybookBook">
           <div class="storybook-page" id="storybookPage" hidden>
@@ -509,20 +513,33 @@
       </div>
       <footer class="storybook-controls">
         <div class="storybook-toolbar" role="group" aria-label="绘本阅读控制">
-          <button id="storybookHome" type="button" aria-label="回到首页" title="回到首页"><span aria-hidden="true">⌂</span></button>
-          <i class="storybook-divider" aria-hidden="true"></i>
-          <button id="storybookPrev" type="button" aria-label="上一页" title="上一页"><span aria-hidden="true">‹</span></button>
-          <strong id="storybookCounter" aria-live="polite"></strong>
-          <button id="storybookNext" type="button" aria-label="下一页" title="下一页"><span aria-hidden="true">›</span></button>
-          <i class="storybook-divider" aria-hidden="true"></i>
-          <button id="storybookTocButton" type="button" aria-label="打开目录" aria-expanded="false" aria-controls="storybookToc" title="目录"><span aria-hidden="true">▤</span></button>
+          <div class="storybook-actions">
+            <button class="storybook-button" id="storybookPrev" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg>上一页</button>
+            <strong id="storybookCounter" aria-live="polite"></strong>
+            <button class="storybook-button storybook-primary" id="storybookNext" type="button">下一页<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button>
+          </div>
+          <div class="storybook-actions">
+            <button class="storybook-button storybook-listen" id="storybookListen" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24" data-story-speaker><path d="M3.5 9.5h4l5-4v13l-5-4h-4z"/><path d="M16 9a4.2 4.2 0 0 1 0 6m2.8-8.5a7.4 7.4 0 0 1 0 11"/></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" data-story-pause hidden><path d="M9 5v14m6-14v14"/></svg>
+              <span id="storybookListenLabel">朗读本页</span>
+            </button>
+            <button class="storybook-button" id="storybookTocButton" type="button" aria-expanded="false" aria-controls="storybookToc">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1zm0 0v15"/></svg>目录
+            </button>
+          </div>
         </div>
         <p class="storybook-status" id="storybookStatus" role="status"></p>
+        <div class="storybook-progress" id="storybookProgress" hidden>
+          <p id="storybookProgressMessage" role="status"></p>
+          <button class="storybook-button storybook-primary" id="storybookCatchUp" type="button" hidden>去看漏掉的页面</button>
+        </div>
         <aside class="storybook-toc" id="storybookToc" aria-label="绘本目录" hidden>
-          <div class="storybook-toc-heading"><small>CONTENTS</small><strong>绘本目录</strong></div>
+          <div class="storybook-toc-heading"><strong>绘本目录</strong><span id="storybookReadCount"></span></div>
           <div class="storybook-dots" id="storybookDots"></div>
         </aside>
       </footer>
+      <audio id="storybookAudio" preload="none" hidden></audio>
       <dialog class="patience-dialog-card story-required-dialog" id="storyCompleteDialog" aria-labelledby="storyCompleteTitle">
         <h2 id="storyCompleteTitle">小朋友们故事已经看完啦，现在你愿意试试怎么制作大阿福吗？</h2>
         <form method="dialog">
@@ -531,6 +548,6 @@
         </form>
       </dialog>
     </section>
-    <script src="app.js?v=10"></script>
+    <script src="app.js?v=13"></script>
   </body>
 </html>
