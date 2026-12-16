@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=9" />
+    <link rel="stylesheet" href="styles.css?v=10" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -540,14 +540,69 @@
         </aside>
       </footer>
       <audio id="storybookAudio" preload="none" hidden></audio>
-      <dialog class="patience-dialog-card story-required-dialog" id="storyCompleteDialog" aria-labelledby="storyCompleteTitle">
-        <h2 id="storyCompleteTitle">小朋友们故事已经看完啦，现在你愿意试试怎么制作大阿福吗？</h2>
-        <form method="dialog">
-          <button class="secondary-button" value="later">下次再做</button>
-          <button class="primary-button" value="make" autofocus>愿意</button>
-        </form>
+      <dialog class="story-invite" id="storyCompleteDialog" aria-labelledby="storyCompleteTitle" aria-describedby="storyCompleteMessage">
+        <div class="peek" aria-hidden="true">
+          <svg class="spark" viewBox="0 0 340 170">
+            <g fill="#ffe3a1"><path d="M47 57Q49 74 62 76Q49 77 47 94Q45 77 32 76Q45 74 47 57M287 97Q289 110 299 111Q289 113 287 126Q285 113 275 111Q285 110 287 97"/>
+              <circle cx="66" cy="42" r="3"/><circle cx="27" cy="103" r="2.5"/><circle cx="308" cy="93" r="2"/>
+            </g>
+            <g fill="none" stroke="#ffe4a8" stroke-width="5.4" stroke-linecap="round"><path d="m280 52 8-15m6 26 17-6m-17 19 11 3"/></g>
+          </svg>
+          <svg viewBox="0 0 340 175">
+            <defs>
+              <linearGradient id="afu-arm-blue" x2=".12" y2="1"><stop stop-color="#c9d6ee"/><stop offset=".24" stop-color="#7092c6"/><stop offset=".8" stop-color="#3d6296"/><stop offset="1" stop-color="#2b405f"/></linearGradient>
+              <g id="afu-sleeve">
+                <path d="M59 174Q71 147 94 149Q110 148 139 162L143 181H63Z" fill="url(#afu-arm-blue)"/>
+                <path d="M79 152Q96 151 104 175M88 150Q105 151 113 175" fill="none" stroke="#ead9bc" stroke-width="3.8"/>
+              </g>
+            </defs>
+            <use href="#afu-sleeve"/>
+            <use href="#afu-sleeve" transform="translate(340 0) scale(-1 1)"/>
+          </svg>
+          <svg class="boy" viewBox="638 168 450 384">
+            <defs>
+              <clipPath id="afu-face-outline">
+                <path d="M720 311C663 312 644 250 697 212C720 195 753 200 765 232L775 238 788 231C804 192 837 196 854 190Q880 188 898 198Q931 206 941 227L955 233Q951 225 962 227C966 185 1019 181 1044 214C1079 256 1046 301 1015 297L1009 301 1013 320 1007 323Q1011 343 1007 358C1049 346 1063 400 1027 431Q1004 449 980 435Q963 457 922 468C943 468 964 470 968 488Q1004 494 1030 553L737 553Q758 512 789 491Q791 476 815 472Q772 467 750 440Q726 455 704 434C673 403 694 350 727 367Q724 348 726 331L720 330Z"/>
+              </clipPath>
+            </defs>
+            <image href="assets/home-gaze-poster.webp" x="0" y="0" width="1600" height="900" clip-path="url(#afu-face-outline)"/>
+          </svg>
+        </div>
+        <div class="paper">
+          <svg class="fingers" aria-hidden="true" viewBox="0 0 340 64">
+            <defs>
+              <linearGradient id="afu-cuff" x2="0" y2="1"><stop stop-color="#ff8361"/><stop offset=".45" stop-color="#c23723"/><stop offset="1" stop-color="#922a1e"/></linearGradient>
+              <radialGradient id="afu-palm" cx=".35" cy=".2" r=".84"><stop stop-color="#ffdfbd"/><stop offset=".63" stop-color="#f5aa88"/><stop offset="1" stop-color="#c8684d"/></radialGradient>
+              <linearGradient id="afu-knuckle" x2=".22" y2="1"><stop stop-color="#ffe5c4"/><stop offset=".64" stop-color="#ffbc98"/><stop offset="1" stop-color="#df805a"/></linearGradient>
+              <g id="afu-mitt">
+                <path d="M8 28Q5 14 18 9Q35-2 51 11Q58 18 57 28" fill="url(#afu-cuff)"/>
+                <path d="M13 37C9 26 16 14 28 13Q45 9 54 22Q60 32 56 40Z" fill="url(#afu-palm)"/>
+                <path d="M49 24C61 19 67 40 60 45Q49 52 48 34" fill="url(#afu-palm)"/>
+                <path d="M34 26C39 17 50 20 51 31L51 41C51 55 36 56 35 45Z" fill="url(#afu-knuckle)"/>
+                <path d="M22 29C21 20 35 14 38 27L38 44C37 58 22 56 22 44Z" fill="url(#afu-knuckle)"/>
+                <path d="M13 31Q13 22 21 23Q27 24 26 34L26 43C24 53 12 50 12 40Z" fill="url(#afu-palm)"/>
+                <path d="M25 44Q27 36 26 30M38 45Q39 35 38 29M51 40L50 31" stroke="#c1715366" stroke-linecap="round" stroke-width="1.3" fill="none"/>
+              </g>
+            </defs>
+            <use href="#afu-mitt" transform="translate(28 -4) rotate(7 35 32)"/>
+            <use href="#afu-mitt" transform="translate(312 -4) scale(-1 1) rotate(7 35 32)"/>
+          </svg>
+          <div class="heading">
+            <svg aria-hidden="true" viewBox="0 0 52 22"><g id="afu-cloud" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 15H20C14 15 14 6 21 7C26-5 43 1 39 11C37 17 29 14 31 10Q32 7 35 9M40 7Q50 7 47 14Q46 17 42 17H26M11 20H30"/></g></svg>
+            <h2 id="storyCompleteTitle">一起做泥人吧！</h2>
+            <svg aria-hidden="true" viewBox="0 0 52 22"><use href="#afu-cloud" transform="translate(52 0) scale(-1 1)"/></svg>
+          </div>
+          <div id="storyCompleteMessage">
+            <p>小朋友，你已经知道我是怎么做出来的啦！</p>
+            <p>想不想亲手做一个和我一样可爱的大阿福呀？</p>
+          </div>
+          <form method="dialog">
+            <button value="later">下次再做</button>
+            <button value="make" autofocus>好呀，试一试<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+          </form>
+        </div>
       </dialog>
     </section>
-    <script src="app.js?v=13"></script>
+    <script src="app.js?v=15"></script>
   </body>
 </html>

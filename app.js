@@ -584,7 +584,8 @@ async function turnStoryPage(nextPage, { resume = false } = {}) {
   const wasFinished = storyFinished;
   saveStoryProgress(nextPage);
   renderStoryProgress();
-  if (!wasFinished && storyFinished) {
+  const onLastPage = nextPage === STORY_PAGES.length - 1;
+  if (storyFinished && (!wasFinished || onLastPage)) {
     // Keep the page that completed the book visible behind the invitation.
     storyTargetIndex = storyPageIndex;
     storyRequest += 1;
