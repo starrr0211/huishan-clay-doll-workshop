@@ -2,25 +2,7 @@ const STORAGE_KEY = "huishan-clay-workshop";
 const WORKS_STORAGE_KEY = "huishan-clay-workshop-saved-works";
 const STORY_READ_KEY = "huishan-storybook-read-v2";
 const DRYING_DURATION = 5000;
-const KNEADING_FRAMES = [
-  "assets/kneading-0.webp",
-  "assets/kneading-1.webp",
-  "assets/kneading-2.webp",
-  "assets/kneading-3.webp",
-  "assets/kneading-4.webp",
-  "assets/kneading-5.webp",
-  "assets/kneading-6.webp",
-];
-const MOLD_ASSETS = {
-  front: "assets/front-mold.webp",
-  clay: "assets/clay-piece.webp",
-  back: "assets/back-mold.webp",
-};
-const LATE_STAGE_ASSETS = {
-  trimRough: "assets/trim-rough.webp",
-  clayFigure: "assets/clay-figure.webp",
-  dryFigure: "assets/clay-figure-dry.webp",
-};
+const TRIM_SEGMENTS = 96;
 const STORY_PAGES = [
   "惠山山乡",
   "溪边与田间",
@@ -44,42 +26,6 @@ const STORY_PAGES = [
   title,
 }));
 const storyImagePreloads = new Map();
-const kneadingFramePreloads = new Map();
-const moldAssetPreloads = new Map();
-const lateStageAssetPreloads = new Map();
-
-function preloadKneadingFrames() {
-  KNEADING_FRAMES.forEach((source) => {
-    if (kneadingFramePreloads.has(source)) return;
-    const image = new Image();
-    image.decoding = "async";
-    image.src = source;
-    image.decode?.().catch(() => {});
-    kneadingFramePreloads.set(source, image);
-  });
-}
-
-function preloadMoldAssets() {
-  Object.values(MOLD_ASSETS).forEach((source) => {
-    if (moldAssetPreloads.has(source)) return;
-    const image = new Image();
-    image.decoding = "async";
-    image.src = source;
-    image.decode?.().catch(() => {});
-    moldAssetPreloads.set(source, image);
-  });
-}
-
-function preloadLateStageAssets() {
-  Object.values(LATE_STAGE_ASSETS).forEach((source) => {
-    if (lateStageAssetPreloads.has(source)) return;
-    const image = new Image();
-    image.decoding = "async";
-    image.src = source;
-    image.decode?.().catch(() => {});
-    lateStageAssetPreloads.set(source, image);
-  });
-}
 
 function preloadStoryImage(pageIndex) {
   const { image: source } = STORY_PAGES[pageIndex];
@@ -96,49 +42,11 @@ function preloadStoryImage(pageIndex) {
 }
 
 const stages = [
-  {
-    name: "揉泥",
-    image: KNEADING_FRAMES[0],
-    doneImage: KNEADING_FRAMES[6],
-    task: "反复揉捏泥团，让泥料变得细腻、柔软、无气泡。",
-    tip: "揉泥时用力均匀，直到泥料表面光滑不粘手。",
-    hint: "按住泥团，来回拖动揉泥",
-    action: "按住拖动",
-  },
-  {
-    name: "翻模",
-    image: MOLD_ASSETS.front,
-    task: "请将泥坯放入模具，并让模具的定位线对齐。",
-    tip: "先让泥土填满正面模具，再对齐背面模具。",
-    hint: "拖动泥土，使泥填满正面模具",
-    action: "拖动对齐",
-  },
-  {
-    name: "脱模与修整",
-    image: LATE_STAGE_ASSETS.trimRough,
-    doneImage: LATE_STAGE_ASSETS.clayFigure,
-    task: "刚脱模的大阿福边缘还有溢出的泥料，请先选择刮刀。",
-    tip: "刮刀要贴着外轮廓移动，避免碰到泥人的细节。",
-    hint: "选择左侧刮刀后，沿橙色提示线按住滑动",
-    action: "开始修整",
-  },
-  {
-    name: "晾干",
-    image: LATE_STAGE_ASSETS.clayFigure,
-    doneImage: LATE_STAGE_ASSETS.dryFigure,
-    task: "让成型的泥人慢慢晾干，等待颜色和纹样登场。",
-    tip: "自然晾干能让泥人的形体更稳定，耐心也是工艺的一部分。",
-    hint: "点击“开始晾干”，等待光尘落下",
-    action: "开始晾干",
-  },
-  {
-    name: "上色",
-    image: LATE_STAGE_ASSETS.dryFigure,
-    task: "依次选择脸部、衣服、怀抱物、裤子和鞋子，再将对应颜料拖到正确部位。",
-    tip: "按住右侧颜料块拖动；放错位置时不会上色，可以重新尝试。",
-    hint: "先选部位，再把对应颜料拖到泥人轮廓上",
-    action: "拖动上色",
-  },
+  { name: "揉泥" },
+  { name: "翻模" },
+  { name: "脱模修整" },
+  { name: "晾干" },
+  { name: "上色", image: "assets/clay-figure-dry.webp" },
 ];
 
 const paintParts = {
@@ -203,16 +111,9 @@ const defaultState = {
   pattern: "如意纹",
   prop: "平安结",
   eyes: false,
-  moldPlaced: false,
-  clayFilled: false,
-  moldFill: { up: 0, right: 0, down: 0, left: 0 },
-  backMoldAligned: false,
-  moldMisses: 0,
+  molding: { step: 0, fill: [0, 0, 0, 0] },
   trimTool: "",
-  trimZones: { top: 0, right: 0, bottom: 0, left: 0 },
-  trimMisses: 0,
-  dryingStartedAt: 0,
-  dryingDone: false,
+  trimSegments: Array(TRIM_SEGMENTS).fill(false),
   selectedPaintPart: "head",
   paintSelections: {
     head: "新建文件夹/脸带手.png",
@@ -229,7 +130,6 @@ let state = loadState();
 let history = [];
 let savedWorks = loadSavedWorks();
 let toastTimer;
-let dryingTimer;
 let paintAssetsReady = false;
 let paintAssetsFailed = false;
 let paintAssetsPromise = null;
@@ -242,7 +142,6 @@ let clothesMaskHeight = 0;
 let clothesTintUrl = "";
 
 const $ = (selector) => document.querySelector(selector);
-const stepList = $("#stepList");
 const introScreen = $("#introScreen");
 const homeScene = $("#homeScene");
 const homeGazePoster = $(".home-gaze-frame");
@@ -255,38 +154,11 @@ const storybookView = $("#storybookView");
 const storyCompleteDialog = $("#storyCompleteDialog");
 const storybookNext = $("#storybookNext");
 const stageImage = $("#stageImage");
-const kneadingBlendImage = $("#kneadingBlendImage");
-const stageArea = $("#stageArea");
 const figureWrap = $("#figureWrap");
-const gestureCursor = $("#gestureCursor");
 const paintWash = $("#paintWash");
 const figurePattern = $("#figurePattern");
 const figureProp = $("#figureProp");
 const eyePoint = $("#eyePoint");
-const figureShadow = $(".figure-shadow");
-const moldGame = $("#moldGame");
-const moldTargetOutline = $("#moldTargetOutline");
-const clayPiece = $("#clayPiece");
-const backMoldPiece = $("#backMoldPiece");
-const clayFillSurface = $("#clayFillSurface");
-const claySpreadRect = $("#claySpreadRect");
-const fillDirections = $("#fillDirections");
-const magnetHint = $("#magnetHint");
-const moldPhaseBadge = $("#moldPhaseBadge");
-const trimGame = $("#trimGame");
-const trimFigure = $("#trimFigure");
-const trimGuide = $("#trimGuide");
-const trimRoughImage = $("#trimRoughImage");
-const trimCleanImage = $(".trim-image-clean");
-const trimBladeCursor = $("#trimBladeCursor");
-const trimPhaseBadge = $("#trimPhaseBadge");
-const scraperTool = $("#scraperTool");
-const kneadingProgress = $("#kneadingProgress");
-const kneadingProgressText = $("#kneadingProgressText");
-const kneadingBar = $("#kneadingBar");
-const dryingProgress = $("#dryingProgress");
-const dryingCountdown = $("#dryingCountdown");
-const dryingBar = $("#dryingBar");
 const paintAssetLayers = $("#paintAssetLayers");
 let storyPageIndex = -1;
 let storyTargetIndex = -1;
@@ -311,18 +183,22 @@ function loadState() {
       progress: defaultState.progress.map((fallback, index) => Number.isFinite(savedProgress[index]) ? savedProgress[index] : fallback),
     };
     for (let index = 0; index < loaded.stage; index += 1) loaded.progress[index] = 100;
-    if (saved.moldFill === undefined) {
-      loaded.moldPlaced = false;
-      loaded.clayFilled = false;
-      loaded.backMoldAligned = false;
-      loaded.progress[1] = 0;
+    // 旧存档按四个方向保存翻模和修整，新版记录每一段泥边。
+    if (!saved.molding) {
+      const step = loaded.progress[1] >= 100 || saved.backMoldAligned ? 3 : saved.clayFilled ? 2 : saved.moldPlaced ? 1 : 0;
+      const fill = ["up", "right", "down", "left"].map(key => step >= 2 ? 1 : (saved.moldFill?.[key] || 0) / 100);
+      loaded.molding = { step, fill };
     }
-    if (saved.trimZones === undefined) loaded.progress[2] = 0;
-    if (saved.dryingStartedAt === undefined) {
-      loaded.dryingDone = loaded.progress[3] >= 100;
-      loaded.dryingStartedAt = loaded.dryingDone ? Date.now() - DRYING_DURATION : 0;
-      if (!loaded.dryingDone) loaded.progress[3] = 0;
+    if (saved.trimSegments?.length !== TRIM_SEGMENTS) {
+      const zones = ["top", "right", "bottom", "left"];
+      const size = TRIM_SEGMENTS / zones.length;
+      loaded.trimSegments = Array.from({ length: TRIM_SEGMENTS }, (_, i) => {
+        const pos = (i + size / 2) % TRIM_SEGMENTS;
+        const percent = saved.trimZones?.[zones[Math.floor(pos / size)]] ?? loaded.progress[2];
+        return loaded.progress[2] >= 100 || pos % size < Math.round(percent * size / 100);
+      });
     }
+    if (saved.dryingDone) loaded.progress[3] = 100;
     if (saved.paintAreas === undefined) loaded.progress[4] = 0;
     return loaded;
   } catch {
@@ -331,7 +207,12 @@ function loadState() {
 }
 
 function saveState(showMessage = false) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    if (showMessage) showToast("浏览器无法保存进度，请在本次体验中继续制作");
+    return;
+  }
   if (showMessage) showToast("进度已保存到这台设备");
 }
 
@@ -359,7 +240,7 @@ function escapeHtml(value) {
 }
 
 function showExperienceView(view) {
-  ["#patienceDialog", "#paintErrorDialog", "#completionCard", "#worksHistory"].forEach((selector) => {
+  ["#paintErrorDialog", "#completionCard", "#worksHistory"].forEach((selector) => {
     const overlay = $(selector);
     if (overlay) overlay.hidden = true;
   });
@@ -382,11 +263,10 @@ function showExperienceView(view) {
   workshopShell.hidden = view !== "workshop";
   storybookView.hidden = view !== "storybook";
   document.body.dataset.view = view;
-  if (view === "workshop") {
-    if (state.stage === 0) preloadKneadingFrames();
-    else preloadMoldAssets();
-    if (state.stage >= 2) preloadLateStageAssets();
-    render();
+  if (view === "workshop") render();
+  else if (activeCraft !== null) {
+    leaveCraft();
+    saveState();
   }
 }
 
@@ -679,11 +559,10 @@ function updateState(mutator) {
 }
 
 function restartProject() {
-  clearInterval(dryingTimer);
-  dryingTimer = null;
+  leaveCraft();
   state = structuredClone(defaultState);
   history = [];
-  ["#completionCard", "#worksHistory", "#paintErrorDialog", "#patienceDialog"].forEach((selector) => {
+  ["#completionCard", "#worksHistory", "#paintErrorDialog"].forEach((selector) => {
     $(selector).hidden = true;
   });
   saveState();
@@ -691,73 +570,6 @@ function restartProject() {
 }
 
 function currentStage() { return stages[state.stage]; }
-
-function getKneadingBlend(progress) {
-  const clampedProgress = Math.max(0, Math.min(100, progress));
-  const framePosition = clampedProgress * (KNEADING_FRAMES.length - 1) / 100;
-  const frameIndex = Math.floor(framePosition);
-  const nextFrameIndex = Math.min(KNEADING_FRAMES.length - 1, frameIndex + 1);
-  return {
-    current: KNEADING_FRAMES[frameIndex],
-    next: KNEADING_FRAMES[nextFrameIndex],
-    mix: nextFrameIndex === frameIndex ? 0 : framePosition - frameIndex,
-  };
-}
-
-function renderKneadingFrame(progress) {
-  const frame = getKneadingBlend(progress);
-  if (stageImage.getAttribute("src") !== frame.current) stageImage.src = frame.current;
-  if (kneadingBlendImage.getAttribute("src") !== frame.next) kneadingBlendImage.src = frame.next;
-  kneadingBlendImage.hidden = false;
-  kneadingBlendImage.style.opacity = frame.mix.toFixed(3);
-}
-
-function normalizeMoldState() {
-  state.moldFill = { ...defaultState.moldFill, ...(state.moldFill || {}) };
-  if (state.backMoldAligned) {
-    state.moldPlaced = true;
-    state.clayFilled = true;
-    Object.keys(state.moldFill).forEach((direction) => { state.moldFill[direction] = 100; });
-    state.progress[1] = 100;
-  } else if (state.clayFilled) {
-    state.moldPlaced = true;
-    state.progress[1] = 75;
-  } else if (state.moldPlaced) {
-    const averageFill = Object.values(state.moldFill).reduce((sum, value) => sum + value, 0) / 4;
-    state.progress[1] = Math.round(50 + averageFill * .25);
-  } else {
-    state.progress[1] = 0;
-  }
-}
-
-function normalizeTrimState() {
-  state.trimZones = { ...defaultState.trimZones, ...(state.trimZones || {}) };
-  const values = Object.values(state.trimZones).map((value) => Math.max(0, Math.min(100, Number(value) || 0)));
-  state.progress[2] = Math.round(values.reduce((sum, value) => sum + value, 0) / values.length);
-  if (state.progress[2] >= 99) {
-    Object.keys(state.trimZones).forEach((zone) => { state.trimZones[zone] = 100; });
-    state.progress[2] = 100;
-  }
-}
-
-function normalizeDryingState() {
-  if (state.dryingDone || state.progress[3] >= 100) {
-    state.dryingDone = true;
-    state.progress[3] = 100;
-    return;
-  }
-  if (!state.dryingStartedAt) {
-    state.progress[3] = 0;
-    return;
-  }
-  const elapsed = Date.now() - state.dryingStartedAt;
-  if (elapsed >= DRYING_DURATION) {
-    state.dryingDone = true;
-    state.progress[3] = 100;
-  } else {
-    state.progress[3] = Math.min(99, Math.floor(elapsed / DRYING_DURATION * 100));
-  }
-}
 
 function normalizePaintState() {
   state.paintAreas = Object.fromEntries(Object.entries(paintParts).map(([part, config]) => {
@@ -883,248 +695,54 @@ function ensurePaintAssets() {
   return paintAssetsPromise;
 }
 
-function renderSteps() {
-  stepList.innerHTML = stages.map((stage, index) => {
-    const completed = index < state.stage || state.progress[index] >= 100;
-    const locked = index > state.stage && state.progress[index] < 100;
-    return `<li><button type="button" class="step-button ${index === state.stage ? "active" : ""} ${completed ? "completed" : ""}" data-stage="${index}" ${locked ? "disabled" : ""} aria-current="${index === state.stage ? "step" : "false"}"><span class="step-number">${completed ? "✓" : index + 1}</span><span class="step-name">${stage.name}</span></button></li>`;
-  }).join("");
-}
-
 function renderOptions() {
+  if (state.stage !== 4) return;
   const group = $("#optionGroup");
-  if (state.stage !== 4) {
-    group.innerHTML = "";
+  const hint = $("#paintHint");
+  if (paintAssetsFailed) {
+    hint.textContent = "上色素材加载失败";
+    group.innerHTML = '<button type="button" data-retry-paint>重新加载</button>';
     return;
   }
-  const paintedCount = Object.values(state.paintAreas).filter(Boolean).length;
-  const colorsComplete = paintedCount === 4;
-  const appliedPattern = paintPatterns.find((pattern) => pattern.asset === state.paintPattern);
-  group.innerHTML = `
-    <div class="paint-panel-section paint-overview">
-      <div class="paint-panel-title"><span>部位与颜色</span><strong>${paintedCount} / 4</strong></div>
-      <div class="paint-direct-list">${Object.entries(paintParts).map(([part, config]) => {
-        const appliedAsset = state.paintAreas[part];
-        const appliedVariant = config.variants.find((variant) => variant.asset === appliedAsset);
-        const appliedLabel = appliedAsset === CLOTHES_MASK_ASSET
-          ? `已上色 · 自定义 ${state.clothesColor.toUpperCase()}`
-          : appliedVariant ? `已上色 · ${appliedVariant.colorLabel}` : "待上色";
-        return `<div class="paint-direct-row ${appliedAsset ? "done" : ""}">
-          <div class="paint-direct-label"><b>${config.label}</b><small>${appliedLabel}</small></div>
-          ${part === "clothes" ? `<div class="clothes-color-options">
-            <div class="paint-direct-colors">${config.variants.map((variant) => {
-              const applied = variant.asset === appliedAsset;
-              return `<button class="paint-direct-swatch ${applied ? "applied" : ""}" type="button" data-paint-swatch="${part}" data-paint-asset="${variant.asset}" style="--swatch:${variant.color}" aria-label="按住拖动${variant.colorLabel}到${config.label}" ${paintAssetsReady ? "" : "disabled"}><i class="paint-color-dot"></i><span>${variant.colorLabel}</span>${applied ? "<em>✓</em>" : ""}</button>`;
-            }).join("")}</div>
-            <label class="clothes-palette-control ${appliedAsset === CLOTHES_MASK_ASSET ? "applied" : ""}">
-              <input type="color" value="${state.clothesColor}" data-clothes-palette aria-label="选择衣服自定义颜色" ${paintAssetsReady ? "" : "disabled"} />
-              <span>自定义颜色</span><em>${state.clothesColor.toUpperCase()}</em>
-            </label>
-          </div>` : `<div class="paint-direct-colors">${config.variants.map((variant) => `<button class="paint-direct-swatch ${variant.asset === appliedAsset ? "applied" : ""}" type="button" data-paint-swatch="${part}" data-paint-asset="${variant.asset}" style="--swatch:${variant.color}" aria-label="按住拖动${variant.colorLabel}到${config.label}" ${paintAssetsReady ? "" : "disabled"}><i class="paint-color-dot"></i><span>${variant.colorLabel}</span>${variant.asset === appliedAsset ? "<em>✓</em>" : ""}</button>`).join("")}</div>`}
-        </div>`;
-      }).join("")}</div>
-      <div class="paint-pattern-row ${colorsComplete ? "" : "locked"}">
-        <div class="paint-direct-label"><b>最后添加纹样</b><small>${appliedPattern ? `已添加 · ${appliedPattern.label}` : colorsComplete ? "请选择一个纹样" : "完成四个部位后解锁"}</small></div>
-        <div class="paint-direct-colors">${paintPatterns.map((pattern) => `<button class="paint-direct-swatch paint-pattern-swatch ${pattern.asset === state.paintPattern ? "applied" : ""}" type="button" data-pattern-swatch data-pattern-asset="${pattern.asset}" style="--swatch:${pattern.color}" aria-label="按住拖动${pattern.label}到衣服" ${paintAssetsReady && colorsComplete ? "" : "disabled"}><i class="paint-color-dot"></i><span>${pattern.label}</span>${pattern.asset === state.paintPattern ? "<em>✓</em>" : ""}</button>`).join("")}</div>
-      </div>
-      <p class="paint-list-help" role="status">${paintAssetsFailed ? "上色素材暂时加载失败。" : !paintAssetsReady ? "正在加载泥人和上色区域…" : !colorsComplete ? "衣服可直接选色，其他颜色拖到对应部位" : state.paintPattern ? "纹样已添加，也可以拖动其他纹样进行更换" : "最后将一个纹样拖到衣服区域"}</p>
-      ${paintAssetsFailed ? '<button class="secondary-button" type="button" data-retry-paint>重新加载</button>' : ""}
+
+  const colorsComplete = Object.values(state.paintAreas).every(Boolean);
+  hint.textContent = "把颜色拖到对应部位";
+  if (!paintAssetsReady) hint.textContent = "正在准备颜料…";
+  else if (state.paintPattern) hint.textContent = "大阿福穿好新衣啦！";
+  else if (colorsComplete) hint.textContent = "把纹样拖到衣服上吧！";
+
+  const rows = Object.entries(paintParts).map(([part, config]) => {
+    const selected = state.paintAreas[part];
+    const swatches = config.variants.map(({ asset, color, colorLabel }) => {
+      return `<button class="paint-direct-swatch" type="button" data-paint-swatch="${part}" data-paint-asset="${asset}"
+        style="--swatch:${color}" aria-label="按住拖动${colorLabel}到${config.label}" title="${colorLabel}"
+        aria-pressed="${selected === asset}" ${paintAssetsReady ? "" : "disabled"}>
+        <i class="paint-color-dot"></i><span>${colorLabel}</span>
+      </button>`;
+    });
+    if (part === "clothes") {
+      swatches.push(`<label class="clothes-palette-control ${selected === CLOTHES_MASK_ASSET ? "applied" : ""}" style="--swatch:${state.clothesColor}" title="自定义衣服颜色">
+        <input type="color" value="${state.clothesColor}" data-clothes-palette aria-label="自定义衣服颜色" ${paintAssetsReady ? "" : "disabled"} />
+        <span>自选</span>
+      </label>`);
+    }
+    return `<div class="paint-direct-row ${selected ? "done" : ""}">
+      <b>${config.label}</b>
+      <div class="paint-direct-colors">${swatches.join("")}</div>
     </div>`;
-}
-
-function getMoldCopy() {
-  if (state.backMoldAligned) {
-    return {
-      task: "翻模完成。\n大阿福的基本形态已经形成。",
-      tip: "两片模具定位准确，可以进入脱模与修整了。",
-      hint: "泥坯与前后模具均已对齐",
-      note: "翻模完成 · 大阿福的轮廓已经形成",
-    };
-  }
-  if (state.clayFilled) {
-    return {
-      task: "泥土已经填满正面模具。\n接下来对齐背面模具。",
-      tip: "让背面模具的定位孔与正面模具重合。",
-      hint: "拖动背面模具，靠近定位线后松开",
-      note: "第二次对齐 · 合上背面模具",
-    };
-  }
-  if (state.moldPlaced) {
-    return {
-      task: "按住泥土，分别向上、下、左、右拖动，让泥土填满大阿福轮廓。",
-      tip: "泥土只会在模具轮廓内延展，四个方向都填满才算完成。",
-      hint: "按住中央泥土，朝尚未完成的箭头方向拉动",
-      note: "塑形填模 · 向四个方向拉伸泥土",
-    };
-  }
-  return {
-    task: "请将泥坯放入模具，并让模具的定位线对齐。",
-    tip: state.moldMisses >= 2 ? "正确位置轮廓已显示，沿虚线慢慢靠近。" : "移动到模具附近时会出现磁吸提示。",
-    hint: "操作方式：拖动泥土，使泥填满正面模具",
-    note: "第一次对齐 · 将泥坯放入正面模具",
-  };
-}
-
-function getTrimCopy() {
-  if (state.progress[2] >= 100) {
-    return {
-      task: "修整完成。\n大阿福边缘溢出的泥料已经清除。",
-      tip: "外轮廓已经平整，可以进入晾干步骤。",
-      hint: "修整完成，可以进入晾干步骤",
-      note: "脱模与修整完成 · 外轮廓平整干净",
-    };
-  }
-  if (state.trimTool === "scraper") {
-    return {
-      task: "按住鼠标，让刮刀沿橙色提示线滑动，修掉外轮廓溢出的泥料。",
-      tip: state.trimMisses >= 2 ? "放慢速度，让刮刀始终贴着发光提示线。" : "可从任意一段开始，完成的轮廓会变成浅金色。",
-      hint: "沿上、右、下、左四段外轮廓完成修整",
-      note: "刮刀已选中 · 按住并沿提示线滑动",
-    };
-  }
-  return {
-    task: "刚脱模的大阿福边缘还有溢出的泥料，请先选择刮刀。",
-    tip: "选中刮刀后，外轮廓会显示修整提示线。",
-    hint: "第一步：点击制作区左侧的“刮刀”",
-    note: "修整准备 · 先选择工具",
-  };
-}
-
-function getDryingCopy() {
-  if (state.dryingDone) {
-    return {
-      task: "晾干完成。\n大阿福的泥坯已经稳定成形。",
-      tip: "泥坯已经干燥，可以开始上色了。",
-      hint: "晾干完成，可以进入下一步",
-      note: "晾干完成 · 准备为大阿福上色",
-    };
-  }
-  return {
-    task: "大阿福正在自然晾干，请耐心等待约 5 秒。",
-    tip: "制作泥人，只有慢慢来才能做好。",
-    hint: "等待倒计时结束后，才能进入下一步",
-    note: "自然晾干中 · 请耐心等待",
-  };
-}
-
-function getPaintCopy() {
-  const paintedCount = Object.values(state.paintAreas).filter(Boolean).length;
-  const appliedPattern = paintPatterns.find((pattern) => pattern.asset === state.paintPattern);
-  if (paintedCount === 4 && appliedPattern) {
-    return {
-      task: `上色与纹样添加完成。\n大阿福已经装饰上${appliedPattern.label}。`,
-      tip: "颜色与纹样已经分别添加到正确区域。",
-      hint: "全部制作完成，可以生成作品",
-      note: `制作完成 · ${appliedPattern.label}已添加到衣服`,
-    };
-  }
-  if (paintedCount === 4) {
-    return {
-      task: "四个部位已经完成上色。\n请选择最后的纹样，并将它拖到衣服区域。",
-      tip: "纹样只能最后添加，请将纹样拖动到衣服区域内。",
-      hint: "团花纹、团鹤纹、寿字纹任选其一",
-      note: "最后一步 · 为衣服添加纹样",
-    };
-  }
-  return {
-    task: "衣服可以用调色盘自由选色；脸部、怀抱物和裤鞋仍将颜色拖到对应部位。",
-    tip: "调色盘只会改变衣服，手部颜色不会变化；四个部位完成后才能添加纹样。",
-    hint: `已完成 ${paintedCount} / 4 个上色区域`,
-    note: "拖动上色 · 部位和颜色一目了然",
-  };
-}
-
-function resetMoldPiecePosition(piece, kind) {
-  piece.style.left = kind === "clay" ? "12%" : "87%";
-  piece.style.top = kind === "clay" ? "70%" : "52%";
-  piece.classList.remove("magnetic", "snapped");
-}
-
-function renderClayFillVisual() {
-  const fill = state.moldFill || defaultState.moldFill;
-  const left = 28 + 92 * fill.left / 100;
-  const right = 28 + 92 * fill.right / 100;
-  const up = 28 + 142 * fill.up / 100;
-  const down = 28 + 142 * fill.down / 100;
-  claySpreadRect.setAttribute("x", String(150 - left));
-  claySpreadRect.setAttribute("y", String(200 - up));
-  claySpreadRect.setAttribute("width", String(left + right));
-  claySpreadRect.setAttribute("height", String(up + down));
-  claySpreadRect.setAttribute("rx", String(Math.max(24, 54 - Object.values(fill).reduce((sum, value) => sum + value, 0) / 12)));
-  fillDirections.querySelectorAll("[data-fill-direction]").forEach((arrow) => {
-    arrow.classList.toggle("done", fill[arrow.dataset.fillDirection] >= 95);
   });
-}
-
-function renderMoldGame() {
-  const active = state.stage === 1;
-  moldGame.hidden = !active;
-  if (!active) return;
-
-  const showBackMold = state.clayFilled && !state.backMoldAligned;
-  clayPiece.hidden = state.moldPlaced;
-  clayFillSurface.toggleAttribute("hidden", !state.moldPlaced);
-  clayFillSurface.classList.toggle("filled", state.clayFilled);
-  fillDirections.hidden = !state.moldPlaced || state.clayFilled;
-  backMoldPiece.hidden = !(showBackMold || state.backMoldAligned);
-  moldTargetOutline.classList.toggle("show", state.moldMisses >= 2 && (!state.moldPlaced || showBackMold) && !state.backMoldAligned);
-  moldGame.classList.toggle("completed", state.backMoldAligned);
-  moldPhaseBadge.textContent = state.backMoldAligned ? "翻模完成" : state.clayFilled ? "第 3 步 · 对齐背面模具" : state.moldPlaced ? "第 2 步 · 四向拉伸填模" : "第 1 步 · 放入泥坯";
-  if (!state.moldPlaced) resetMoldPiecePosition(clayPiece, "clay");
-  if (showBackMold) resetMoldPiecePosition(backMoldPiece, "back");
-  if (state.backMoldAligned) {
-    backMoldPiece.style.left = "50%";
-    backMoldPiece.style.top = "52%";
-    backMoldPiece.classList.add("snapped");
-    backMoldPiece.disabled = true;
-  } else {
-    backMoldPiece.disabled = false;
-  }
-  renderClayFillVisual();
-}
-
-function renderTrimGame() {
-  const active = state.stage === 2;
-  trimGame.hidden = !active;
-  if (!active) return;
-
-  const progress = state.progress[2];
-  const toolReady = state.trimTool === "scraper" && progress < 100;
-  trimGame.classList.toggle("tool-ready", toolReady);
-  trimGame.classList.toggle("completed", progress >= 100);
-  scraperTool.classList.toggle("selected", state.trimTool === "scraper");
-  scraperTool.setAttribute("aria-pressed", String(state.trimTool === "scraper"));
-  scraperTool.disabled = progress >= 100;
-  trimGuide.style.visibility = state.trimTool === "scraper" ? "visible" : "hidden";
-  trimRoughImage.style.opacity = String(Math.max(0, 1 - progress / 100));
-  trimCleanImage.style.opacity = String(progress / 100);
-  trimGuide.querySelectorAll("[data-trim-path]").forEach((path) => {
-    path.style.strokeDashoffset = String(100 - state.trimZones[path.dataset.trimPath]);
-  });
-  trimPhaseBadge.textContent = progress >= 100 ? "修整完成" : toolReady ? `沿提示线修整 · ${progress}%` : "先从工具架选择刮刀";
-}
-
-function renderKneadingVisual() {
-  const active = state.stage === 0;
-  const progress = state.progress[0];
-  kneadingProgress.hidden = !active || progress === 0;
-  kneadingProgressText.textContent = progress >= 100 ? "已完成" : `${progress}%`;
-  kneadingBar.style.width = `${progress}%`;
-  kneadingProgress.classList.toggle("done", progress >= 100);
-  figureWrap.classList.toggle("kneading", active && progress < 100);
-}
-
-function renderDryingVisual() {
-  const active = state.stage === 3;
-  dryingProgress.hidden = !active;
-  figureWrap.classList.toggle("drying-size", active);
-  if (!active) return;
-
-  const progress = state.progress[3];
-  const remaining = Math.max(0, DRYING_DURATION - (state.dryingStartedAt ? Date.now() - state.dryingStartedAt : 0));
-  dryingBar.style.width = `${progress}%`;
-  dryingCountdown.textContent = state.dryingDone ? "已完成" : `${(remaining / 1000).toFixed(1)} 秒`;
-  dryingProgress.classList.toggle("done", state.dryingDone);
+  const patterns = paintPatterns.map(({ asset, label, color }) => `
+    <button class="paint-direct-swatch" type="button" data-pattern-swatch data-pattern-asset="${asset}"
+      style="--swatch:${color}" aria-label="按住拖动${label}到衣服" title="${label}"
+      aria-pressed="${state.paintPattern === asset}" ${paintAssetsReady && colorsComplete ? "" : "disabled"}>
+      <i class="paint-color-dot"></i><span>${label}</span>
+    </button>`);
+  group.innerHTML = rows.join("") + `
+    <div class="paint-direct-row patterns ${state.paintPattern ? "done" : ""}">
+      <b>纹样${colorsComplete ? "" : '<span class="lock"> · 待解锁</span>'}</b>
+      <div class="paint-direct-colors">${patterns.join("")}</div>
+      ${colorsComplete ? "" : "<small>四个部位上色后解锁</small>"}
+    </div>`;
 }
 
 function renderPaintRegions() {
@@ -1132,7 +750,6 @@ function renderPaintRegions() {
   paintAssetLayers.hidden = !active;
   paintAssetLayers.classList.toggle("assets-ready", paintAssetsReady);
   figureWrap.classList.toggle("painting-size", active);
-  $(".right-panel").classList.toggle("painting-mode", active);
   if (!active) return;
 
   paintAssetLayers.querySelectorAll("[data-paint-layer]").forEach((layer) => {
@@ -1150,82 +767,68 @@ function renderPaintRegions() {
   patternLayer.classList.toggle("visible", Boolean(state.paintPattern));
 }
 
-function ensureDryingTimer() {
-  if (state.stage !== 3 || state.dryingDone) {
-    clearInterval(dryingTimer);
-    dryingTimer = null;
-    return;
-  }
-  if (!state.dryingStartedAt) {
-    state.dryingStartedAt = Date.now();
-    state.progress[3] = 0;
-    saveState();
-    renderDryingVisual();
-  }
-  if (dryingTimer) return;
+const craft = $("#craft");
+const craftNext = $("#craft .next");
+const craftRestart = $("#craft .restart");
+const craftPanels = [...craft.querySelectorAll(".craft-step")];
+const craftSteps = [createKneading, createMolding, createTrimming, createDrying]
+  .map((create, index) => create(craftPanels[index]));
+let activeCraft = null;
+setupPaintLesson($("#afu-paint-class"));
 
-  dryingTimer = window.setInterval(() => {
-    if (state.stage !== 3) {
-      clearInterval(dryingTimer);
-      dryingTimer = null;
-      return;
-    }
-    normalizeDryingState();
-    renderDryingVisual();
-    $("#progressBar").style.width = `${state.progress[3]}%`;
-    $("#progressText").textContent = `${state.progress[3]}%`;
-    $("#stageStatus").textContent = state.dryingDone ? "本步骤已完成" : `晾干中 · 还需 ${dryingCountdown.textContent}`;
-    $("#interactionHint").textContent = state.dryingDone ? "晾干完成，可以进入下一步" : `请耐心等待，还需 ${dryingCountdown.textContent}`;
-    if (!state.dryingDone) return;
+function loadCraftImages(panel, priority = "auto") {
+  for (const image of panel.querySelectorAll("[data-src]")) {
+    image.fetchPriority = priority;
+    image.setAttribute(image.localName === "image" ? "href" : "src", image.dataset.src);
+    image.removeAttribute("data-src");
+  }
+}
 
-    clearInterval(dryingTimer);
-    dryingTimer = null;
-    saveState();
-    showToast("晾干完成，准备为大阿福上色");
-    render();
-  }, 100);
+function leaveCraft() {
+  if (activeCraft === null) return;
+  craftSteps[activeCraft].leave();
+  craftPanels[activeCraft].hidden = true;
+  activeCraft = null;
+}
+
+function showCraft(index) {
+  const painting = index === 4;
+  $("#afu-paint").hidden = !painting;
+  craftNext.parentElement.hidden = painting;
+  if (activeCraft === index) return;
+  $("#craft header span").textContent = "第" + "一二三四五"[index] + "步";
+  $("#craft h2").textContent = stages[index].name;
+  $("#craft ol").innerHTML = stages.map(({ name }, i) => {
+    const label = `<b>${i < index ? "✓" : i + 1}</b>${name}`;
+    if (i < index) return `<li><button type="button" data-stage="${i}">${label}</button></li>`;
+    return `<li ${i === index ? 'aria-current="step"' : ""}>${label}</li>`;
+  }).join("");
+  if (painting) return;
+  activeCraft = index;
+  const panel = craftPanels[index];
+  loadCraftImages(panel);
+  panel.hidden = false;
+  craftRestart.onclick = craftSteps[index].restart;
+  craftSteps[index].enter();
+  if (index === 3) ensurePaintAssets();
+  else loadCraftImages(craftPanels[index + 1], "low");
 }
 
 function render() {
-  normalizeMoldState();
-  normalizeTrimState();
-  normalizeDryingState();
+  if (activeCraft !== state.stage) leaveCraft();
+  showCraft(state.stage);
+  if (state.stage !== 4) return;
+
   normalizePaintState();
   const stage = currentStage();
-  const progress = state.progress[state.stage];
-  const kneadingCopy = state.stage === 0 && progress > 0 ? {
-    hint: progress >= 100 ? "揉泥完成，可以进入下一步" : "继续按住泥团来回拖动",
-  } : null;
-  const moldCopy = state.stage === 1 ? getMoldCopy() : null;
-  const trimCopy = state.stage === 2 ? getTrimCopy() : null;
-  const dryingCopy = state.stage === 3 ? getDryingCopy() : null;
-  const paintCopy = state.stage === 4 ? getPaintCopy() : null;
-  const sceneCopy = kneadingCopy || moldCopy || trimCopy || dryingCopy || paintCopy;
-  renderSteps();
-  $("#stepCounter").textContent = `${state.stage + 1} / ${stages.length}`;
-  $("#stepTitle").textContent = stage.name;
+  const progress = state.progress[4];
   $("#progressBar").style.width = `${progress}%`;
+  $("#progressBar").parentElement.setAttribute("aria-valuenow", progress);
   $("#progressText").textContent = `${progress}%`;
-  $("#taskCopy").textContent = sceneCopy?.task || stage.task;
-  $("#tipCopy").textContent = sceneCopy?.tip || stage.tip;
-  $("#interactionHint").textContent = sceneCopy?.hint || stage.hint;
-  $("#stageNote").textContent = sceneCopy?.note || stage.hint;
-  $("#stageNote").hidden = state.stage === 3 || (state.stage === 0 && progress > 0);
-  $("#stageStatus").textContent = progress >= 100 ? "本步骤已完成" : `${stage.name}进行中`;
-  $("#nextButton").textContent = state.stage === stages.length - 1 ? "完成作品 →" : "进入下一步 →";
-  $("#nextButton").disabled = [0, 1, 2].includes(state.stage) && progress < 100;
-  $("#prevButton").disabled = state.stage === 0;
+  $("#nextButton").classList.toggle("ready", progress === 100 && paintAssetsReady);
   $("#undoButton").disabled = history.length === 0;
-  if (state.stage === 0) {
-    renderKneadingFrame(progress);
-  } else {
-    kneadingBlendImage.hidden = true;
-    kneadingBlendImage.style.opacity = "0";
-    const source = progress >= 100 && stage.doneImage ? stage.doneImage : stage.image;
-    if (stageImage.getAttribute("src") !== source) stageImage.src = source;
-  }
-  stageImage.alt = `${stage.name}阶段的惠山泥人制作素材`;
-  stageImage.classList.toggle("portrait-source", state.stage >= 1);
+  if (stageImage.getAttribute("src") !== stage.image) stageImage.src = stage.image;
+  stageImage.alt = "上色阶段的惠山泥人制作素材";
   figureWrap.classList.toggle("active", progress > 0 && progress < 100);
   paintWash.classList.remove("is-on");
   figurePattern.textContent = state.pattern.replace("纹", "");
@@ -1234,16 +837,9 @@ function render() {
   figureProp.textContent = state.prop === "小灯笼" ? "🏮" : state.prop === "莲花" ? "✿" : "结";
   figureProp.classList.remove("is-on");
   eyePoint.hidden = true;
-  figureWrap.hidden = [1, 2].includes(state.stage);
-  figureShadow.hidden = [1, 2].includes(state.stage);
-  renderMoldGame();
-  renderTrimGame();
-  renderKneadingVisual();
-  renderDryingVisual();
   renderPaintRegions();
   renderOptions();
-  ensureDryingTimer();
-  if (state.stage >= 3 && !workshopShell.hidden) ensurePaintAssets();
+  if (!workshopShell.hidden) ensurePaintAssets();
 }
 
 function showToast(message) {
@@ -1254,64 +850,26 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
 }
 
-function addDust(x, y, amount = 8) {
-  const dust = $("#clayDust");
-  amount = Math.min(amount, 24 - dust.childElementCount);
-  for (let i = 0; i < amount; i += 1) {
-    const dot = document.createElement("i");
-    dot.className = "dust-dot";
-    dot.style.left = `${x + (Math.random() * 24 - 12)}px`;
-    dot.style.top = `${y + (Math.random() * 20 - 10)}px`;
-    dot.style.setProperty("--dx", `${Math.random() * 80 - 40}px`);
-    dot.style.setProperty("--dy", `${Math.random() * -70 - 10}px`);
-    dust.append(dot);
-    dot.addEventListener("animationend", () => dot.remove(), { once: true });
-  }
-}
-
 function completeCurrentStage() {
-  if (state.stage === 0 && state.progress[0] < 100) {
-    showToast("请先在泥团上按住鼠标拖动，完成揉泥");
+  if (state.stage < 4) {
+    if (!craftNext.disabled) updateState(() => { state.stage += 1; });
     return;
   }
-  if (state.stage === 1 && state.progress[1] < 100) {
-    showToast("请先完成泥坯放置和背面模具对齐");
-    return;
-  }
-  if (state.stage === 2 && state.progress[2] < 100) {
-    showToast(state.trimTool === "scraper" ? "请沿提示线完成外轮廓修整" : "请先选择刮刀");
-    return;
-  }
-  if (state.stage === 3 && !state.dryingDone) {
-    normalizeDryingState();
-    if (!state.dryingDone) {
-      $("#patienceDialog").hidden = false;
-      $("#closePatienceDialog").focus();
-      return;
-    }
-    saveState();
-    render();
-  }
-  if (state.stage === 4 && (!paintAssetsReady || paintDropPending)) return;
-  if (state.stage === 4 && state.progress[4] < 100) {
+  if (!paintAssetsReady || paintDropPending) return;
+  if (state.progress[4] < 100) {
     const paintedCount = Object.values(state.paintAreas).filter(Boolean).length;
     showToast(paintedCount < 4 ? "请先完成脸部、衣服、怀抱物和裤鞋上色" : "请最后选择一个纹样并拖到衣服区域");
     return;
   }
-  if (state.stage === stages.length - 1) {
-    $("#completionImage").src = stageImage.src;
-    const completionFigure = $("#completionFigure");
-    completionFigure.querySelector(".completion-paint-layers")?.remove();
-    const completedPaint = paintAssetLayers.cloneNode(true);
-    completedPaint.id = "completionPaintLayers";
-    completedPaint.classList.add("completion-paint-layers");
-    completedPaint.removeAttribute("hidden");
-    completionFigure.append(completedPaint);
-    $("#completionCard").hidden = false;
-    return;
-  }
-  updateState(() => { state.stage += 1; });
-  showToast(`进入下一步：${currentStage().name}`);
+  $("#completionImage").src = stageImage.src;
+  const completionFigure = $("#completionFigure");
+  completionFigure.querySelector(".completion-paint-layers")?.remove();
+  const completedPaint = paintAssetLayers.cloneNode(true);
+  completedPaint.id = "completionPaintLayers";
+  completedPaint.classList.add("completion-paint-layers");
+  completedPaint.removeAttribute("hidden");
+  completionFigure.append(completedPaint);
+  $("#completionCard").hidden = false;
 }
 
 function goPrevious() {
@@ -1319,18 +877,16 @@ function goPrevious() {
   updateState(() => { state.stage -= 1; });
 }
 
-stepList.addEventListener("click", (event) => {
+function revisitStage(event) {
   const button = event.target.closest("[data-stage]");
   if (!button) return;
   updateState(() => { state.stage = Number(button.dataset.stage); });
-});
+}
 
+$("#craft ol").addEventListener("click", revisitStage);
+craftNext.addEventListener("click", completeCurrentStage);
 $("#nextButton").addEventListener("click", completeCurrentStage);
 $("#prevButton").addEventListener("click", goPrevious);
-$("#closePatienceDialog").addEventListener("click", () => {
-  $("#patienceDialog").hidden = true;
-  $("#nextButton").focus();
-});
 introScreen.addEventListener("click", enterHomeFromIntro);
 $("#openStorybook").addEventListener("click", () => {
   storyPageIndex = -1;
@@ -1536,7 +1092,6 @@ async function endPaintDrag(event, canceled = false) {
     if (state !== project || state.stage !== 4 || workshopShell.hidden) return;
     if (kind === "pattern") {
       updateState(() => { state.paintPattern = variant.asset; });
-      showToast(`${variant.label}已添加到衣服，制作完成`);
       return;
     }
     updateState(() => {
@@ -1544,7 +1099,7 @@ async function endPaintDrag(event, canceled = false) {
       state.paintSelections[part] = variant.asset;
       state.paintAreas[part] = variant.asset;
     });
-    showToast(`${paintParts[part].label}已换成${variant.colorLabel}，其他部位颜色继续保留`);
+    if (state.progress[4] < 80) $("#paintHint").textContent = `${paintParts[part].label}涂好啦！`;
     return;
   }
   renderPaintRegions();
@@ -1571,7 +1126,7 @@ $("#optionGroup").addEventListener("change", async (event) => {
       state.selectedPaintPart = "clothes";
       state.paintAreas.clothes = CLOTHES_MASK_ASSET;
     });
-    showToast("衣服颜色已更换，手部颜色保持不变");
+    if (state.progress[4] < 80) $("#paintHint").textContent = "衣服换好颜色啦！";
   } catch (error) {
     console.error(error);
     picker.disabled = false;
@@ -1629,389 +1184,936 @@ $("#closePaintErrorDialog").addEventListener("click", () => {
   $("[data-paint-swatch], [data-pattern-swatch]")?.focus();
 });
 
-scraperTool.addEventListener("click", () => {
-  if (state.stage !== 2 || state.progress[2] >= 100 || state.trimTool === "scraper") return;
-  updateState(() => { state.trimTool = "scraper"; });
-  showToast("刮刀已选中，请沿橙色提示线滑动");
-});
-
-let moldDrag = null;
-let moldTransitioning = false;
-
-function setMoldFeedback(visible, magnetic = false) {
-  magnetHint.classList.toggle("show", visible);
-  moldTargetOutline.classList.toggle("magnetic", magnetic);
-  if (moldDrag?.piece) moldDrag.piece.classList.toggle("magnetic", visible);
-}
-
-function beginMoldDrag(event, kind) {
-  if (state.stage !== 1 || moldTransitioning) return;
-  const piece = kind === "clay" ? clayPiece : backMoldPiece;
-  const pieceRect = piece.getBoundingClientRect();
-  const gameRect = moldGame.getBoundingClientRect();
-  moldDrag = {
-    piece,
-    kind,
-    pointerId: event.pointerId,
-    offsetX: event.clientX - (pieceRect.left + pieceRect.width / 2),
-    offsetY: event.clientY - (pieceRect.top + pieceRect.height / 2),
-    snapped: false,
-  };
-  piece.style.left = `${pieceRect.left + pieceRect.width / 2 - gameRect.left}px`;
-  piece.style.top = `${pieceRect.top + pieceRect.height / 2 - gameRect.top}px`;
-  piece.classList.add("dragging");
-  piece.setPointerCapture(event.pointerId);
-  event.preventDefault();
-}
-
-function moveMoldPiece(event) {
-  if (!moldDrag || event.pointerId !== moldDrag.pointerId) return;
-  const gameRect = moldGame.getBoundingClientRect();
-  const targetRect = $("#frontMold").getBoundingClientRect();
-  const pieceRect = moldDrag.piece.getBoundingClientRect();
-  const targetX = targetRect.left + targetRect.width / 2 - gameRect.left;
-  const targetY = targetRect.top + targetRect.height / 2 - gameRect.top;
-  const x = Math.max(pieceRect.width / 2, Math.min(gameRect.width - pieceRect.width / 2, event.clientX - gameRect.left - moldDrag.offsetX));
-  const y = Math.max(pieceRect.height / 2, Math.min(gameRect.height - pieceRect.height / 2, event.clientY - gameRect.top - moldDrag.offsetY));
-  const distance = Math.hypot(x - targetX, y - targetY);
-  const snapDistance = Math.min(targetRect.width, targetRect.height) * .22;
-  const magnetDistance = Math.min(targetRect.width, targetRect.height) * .48;
-
-  if (distance <= snapDistance) {
-    moldDrag.piece.style.left = `${targetX}px`;
-    moldDrag.piece.style.top = `${targetY}px`;
-    moldDrag.snapped = true;
-    setMoldFeedback(true, true);
-  } else {
-    moldDrag.piece.style.left = `${x}px`;
-    moldDrag.piece.style.top = `${y}px`;
-    moldDrag.snapped = false;
-    setMoldFeedback(distance <= magnetDistance, false);
+function createKneading(root) {
+  const get = selector => root.querySelector(selector);
+  const lump = get(".lump"),
+    frames = [...lump.children],
+    helper = get(".helper"),
+    speech = get(".speech");
+  const bar = get("[role=progressbar]"),
+    output = get("output"),
+    restart = craftRestart,
+    next = craftNext;
+  const dialog = get("dialog"),
+    teach = get(".teach"),
+    cue = get(".cue");
+  let progress = 0,
+    grip = null,
+    idle,
+    lessonTimers = [],
+    seenTip = false;
+  function showFrames() {
+    const at = progress * .06;
+    const first = Math.floor(at), last = Math.ceil(at);
+    if (frames[first].naturalWidth && frames[last].naturalWidth) {
+      frames.forEach((frame, i) => frame.style.opacity = Math.max(0, 1 - Math.abs(at - i)));
+    } else {
+      // 慢网下先保留已加载的泥团，等目标帧就绪再切换。
+      const ready = frames.findLastIndex((frame, i) => i <= first && frame.naturalWidth);
+      const fallback = ready < 0 ? frames.findIndex(frame => frame.naturalWidth) : ready;
+      frames.forEach((frame, i) => frame.style.opacity = i === fallback ? 1 : 0);
+    }
   }
-}
-
-function finishMoldPlacement(kind, piece) {
-  moldTransitioning = true;
-  snapshot();
-  if (kind === "clay") {
-    state.moldPlaced = true;
-    state.clayFilled = false;
-    state.moldFill = { ...defaultState.moldFill };
-    state.progress[1] = 50;
-    showToast("泥坯已到位，继续向四个方向拉伸填满轮廓");
-  } else {
-    state.backMoldAligned = true;
-    state.progress[1] = 100;
-    showToast("翻模完成，大阿福的基本形态已经形成");
+  frames.forEach(frame => frame.addEventListener("load", showFrames));
+  function render() {
+    const value = Math.floor(progress);
+    showFrames();
+    bar.firstElementChild.style.width = value + "%";
+    bar.setAttribute("aria-valuenow", value);
+    output.textContent = value + "%";
+    restart.disabled = progress === 0;
+    next.disabled = progress < 100;
+    const line = (progress === 100 ? ["泥团揉好啦！", "下一步去翻模。"] : progress >= 76 ? ["再揉一揉，", "就快好啦！"] : progress >= 38 ? ["揉一揉，挤出", "泥里的小气泡！"] : progress > 0 ? ["对啦！", "继续来回揉。"] : ["按住泥团，", "来回揉一揉吧！"]).join("\n");
+    if (speech.textContent !== line) speech.textContent = line;
   }
-  saveState();
-  piece.classList.add("snapped");
-  const gameRect = moldGame.getBoundingClientRect();
-  addDust(gameRect.left + gameRect.width / 2 - stageArea.getBoundingClientRect().left, gameRect.height / 2, 12);
-  window.setTimeout(() => {
-    moldTransitioning = false;
+  function remind() {
+    clearTimeout(idle);
+    if (root.hidden || progress >= 100 || dialog.open || grip || seenTip) return;
+    idle = setTimeout(() => {
+      seenTip = true;
+      helper.classList.add("nudge");
+      speech.textContent = ["想看我怎么揉？", "点点我吧！"].join("\n");
+    }, 10000);
+  }
+  function release() {
+    if (!grip) return;
+    const id = grip.id;
+    grip = null;
+    if (lump.hasPointerCapture(id)) lump.releasePointerCapture(id);
+    lump.classList.remove("pressed");
+    save();
+    remind();
+  }
+  function add(n) {
+    progress = Math.min(progress + n, 100);
     render();
-  }, 300);
-}
-
-function rejectMoldPlacement(kind, piece) {
-  snapshot();
-  state.moldMisses += 1;
-  saveState();
-  resetMoldPiecePosition(piece, kind);
-  piece.classList.add("is-bouncing");
-  moldTargetOutline.classList.toggle("show", state.moldMisses >= 2);
-  $("#tipCopy").textContent = state.moldMisses >= 2 ? "正确位置轮廓已显示，沿虚线慢慢靠近。" : "移动到模具附近时会出现磁吸提示。";
-  showToast("再调整一下位置");
-  window.setTimeout(() => piece.classList.remove("is-bouncing"), 430);
-}
-
-function endMoldDrag(event) {
-  if (!moldDrag || event.pointerId !== moldDrag.pointerId) return;
-  const { kind, piece, snapped } = moldDrag;
-  piece.classList.remove("dragging", "magnetic");
-  setMoldFeedback(false, false);
-  moldDrag = null;
-  if (snapped) finishMoldPlacement(kind, piece);
-  else rejectMoldPlacement(kind, piece);
-}
-
-clayPiece.addEventListener("pointerdown", (event) => beginMoldDrag(event, "clay"));
-backMoldPiece.addEventListener("pointerdown", (event) => beginMoldDrag(event, "back"));
-[clayPiece, backMoldPiece].forEach((piece) => {
-  piece.addEventListener("pointermove", moveMoldPiece);
-  piece.addEventListener("pointerup", endMoldDrag);
-  piece.addEventListener("pointercancel", endMoldDrag);
-});
-
-let clayFillDrag = null;
-
-function updateFillProgressDisplay() {
-  normalizeMoldState();
-  const progress = state.progress[1];
-  $("#progressBar").style.width = `${progress}%`;
-  $("#progressText").textContent = `${progress}%`;
-  $("#stageStatus").textContent = `翻模进行中 · 填模 ${Math.max(0, Math.round((progress - 50) * 4))}%`;
-}
-
-clayFillSurface.addEventListener("pointerdown", (event) => {
-  if (state.stage !== 1 || !state.moldPlaced || state.clayFilled || moldTransitioning) return;
-  snapshot();
-  clayFillDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
-  clayFillSurface.setPointerCapture(event.pointerId);
-  event.preventDefault();
-});
-
-clayFillSurface.addEventListener("pointermove", (event) => {
-  if (!clayFillDrag || event.pointerId !== clayFillDrag.pointerId) return;
-  const dx = event.clientX - clayFillDrag.x;
-  const dy = event.clientY - clayFillDrag.y;
-  if (Math.hypot(dx, dy) < 3) return;
-  const rect = clayFillSurface.getBoundingClientRect();
-  let direction;
-  let gain;
-  if (Math.abs(dx) >= Math.abs(dy)) {
-    direction = dx >= 0 ? "right" : "left";
-    gain = Math.abs(dx) / rect.width * 175;
-  } else {
-    direction = dy >= 0 ? "down" : "up";
-    gain = Math.abs(dy) / rect.height * 210;
+    if (progress === 100) release();
   }
-  state.moldFill[direction] = Math.min(100, state.moldFill[direction] + gain);
-  clayFillDrag.x = event.clientX;
-  clayFillDrag.y = event.clientY;
-  clayFillDrag.moved = true;
-  renderClayFillVisual();
-  updateFillProgressDisplay();
-});
-
-function endClayFill(event) {
-  if (!clayFillDrag || event.pointerId !== clayFillDrag.pointerId) return;
-  const moved = clayFillDrag.moved;
-  clayFillDrag = null;
-  const complete = Object.values(state.moldFill).every((value) => value >= 95);
-  if (complete) {
-    Object.keys(state.moldFill).forEach((direction) => { state.moldFill[direction] = 100; });
-    state.clayFilled = true;
-    state.progress[1] = 75;
-    showToast("正面模具已经填满，接下来对齐背面模具");
-    addDust(stageArea.clientWidth / 2, stageArea.clientHeight / 2, 14);
-  } else if (moved) {
-    const labels = { up: "上", right: "右", down: "下", left: "左" };
-    const unfinished = Object.entries(state.moldFill).filter(([, value]) => value < 95).map(([direction]) => labels[direction]);
-    showToast(`继续向${unfinished.join("、")}拉伸泥土`);
-  }
-  saveState();
-  render();
-}
-
-clayFillSurface.addEventListener("pointerup", endClayFill);
-clayFillSurface.addEventListener("pointercancel", endClayFill);
-
-let trimDrag = null;
-let trimPathSamples = null;
-
-function buildTrimPathSamples() {
-  trimPathSamples = {};
-  trimGuide.querySelectorAll("[data-trim-path]").forEach((path) => {
-    const length = path.getTotalLength();
-    trimPathSamples[path.dataset.trimPath] = Array.from({ length: 51 }, (_, index) => {
-      const point = path.getPointAtLength(length * index / 50);
-      return { x: point.x, y: point.y };
+  lump.onpointerdown = e => {
+    if (e.button !== 0 || progress === 100 || grip || dialog.open) return;
+    const r = lump.getBoundingClientRect();
+    if (Math.hypot((e.clientX - r.left - r.width / 2) / (.48 * r.width), (e.clientY - r.top - r.height / 2) / (.37 * r.height)) > 1) return;
+    clearTimeout(idle);
+    helper.classList.remove("nudge");
+    grip = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      width: r.width
+    };
+    lump.setPointerCapture(e.pointerId);
+    lump.style.setProperty("--shift", "0px");
+    lump.style.setProperty("--tilt", "0deg");
+    lump.classList.add("pressed");
+    if (progress === 0) speech.textContent = "按住别松手，来回揉一揉。";
+  };
+  lump.onpointermove = e => {
+    if (grip?.id !== e.pointerId) return;
+    const dx = e.clientX - grip.x,
+      dy = e.clientY - grip.y;
+    grip.x = e.clientX;
+    grip.y = e.clientY;
+    const shift = Math.min(7, Math.max(-7, dx));
+    lump.style.setProperty("--shift", shift + "px");
+    lump.style.setProperty("--tilt", -shift * .65 + "deg");
+    add(Math.hypot(dx, dy) * 50 / grip.width);
+  };
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    lump.addEventListener(name, e => {
+      if (grip?.id === e.pointerId) release();
     });
-  });
-}
-
-function trimPoint(event) {
-  const rect = trimGuide.getBoundingClientRect();
+  }
+  lump.onkeydown = e => {
+    if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      e.preventDefault();
+      add(8);
+      save();
+      remind();
+    }
+  };
+  lump.onclick = e => {
+    if (!e.detail) {
+      add(8);
+      save();
+      remind();
+    }
+  };
+  function reset() {
+    release();
+    progress = 0;
+    seenTip = false;
+    helper.classList.remove("nudge");
+    render();
+    save();
+    remind();
+  }
+  function stopLesson() {
+    lessonTimers.forEach(clearTimeout);
+    lessonTimers = [];
+    teach.classList.remove("running");
+  }
+  function lesson() {
+    stopLesson();
+    void teach.offsetWidth;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cue.textContent = "按住泥团，左右来回揉，再松开手。";
+      return;
+    }
+    teach.classList.add("running");
+    cue.textContent = "先按住泥团";
+    for (const [ms, line] of [[800, "按住不松手，左右来回揉"], [3880, "松开手，换你来试试！"]]) {
+      lessonTimers.push(setTimeout(() => cue.textContent = line, ms));
+    }
+  }
+  helper.onclick = () => {
+    release();
+    clearTimeout(idle);
+    dialog.showModal();
+    lesson();
+  };
+  get(".replay").onclick = lesson;
+  get(".close").onclick = get(".try").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    stopLesson();
+    render();
+    remind();
+  };
+  function save() {
+    state.progress[0] = progress;
+    saveState();
+  }
   return {
-    x: (event.clientX - rect.left) * 1000 / rect.width,
-    y: (event.clientY - rect.top) * 1240 / rect.height,
-    localX: event.clientX - rect.left,
-    localY: event.clientY - rect.top,
+    restart: reset,
+    enter() {
+      progress = state.progress[0];
+      seenTip = false;
+      helper.classList.remove("nudge");
+      render();
+      remind();
+    },
+    leave() {
+      release();
+      clearTimeout(idle);
+    }
   };
 }
 
-function nearestTrimZone(point) {
-  if (!trimPathSamples) buildTrimPathSamples();
-  let nearest = { zone: "", distance: Infinity };
-  Object.entries(trimPathSamples).forEach(([zone, samples]) => {
-    samples.forEach((sample) => {
-      const distance = Math.hypot(point.x - sample.x, point.y - sample.y);
-      if (distance < nearest.distance) nearest = { zone, distance };
+function createMolding(root) {
+  const get = selector => root.querySelector(selector);
+  const board = get(".work"),
+    mould = get(".mould"),
+    push = get(".push"),
+    clay = get(".clay"),
+    back = get(".back");
+  const helper = get(".helper"),
+    speech = get(".speech"),
+    bar = get("[role=progressbar]"),
+    dialog = get("dialog");
+  const lesson = get(".teach"),
+    again = get(".replay"),
+    go = get(".try"),
+    next = craftNext,
+    reset = craftRestart;
+  const directions = ["上", "右", "下", "左"];
+  const prompts = [["按住泥团，", "拖进模具里吧！"], ["按住中间的泥，", "向四周推满吧！"], ["拖动背面模具，", "对齐小孔盖上。"], ["合好啦！", "大阿福成形了！"]];
+  const tutorial = ["按住泥团，拖到模具中间再松手", "从中间向四个方向推开", "把背面模具拖过来，对齐后松手"];
+  let step = 0,
+    fill = [0, 0, 0, 0],
+    drag = null,
+    idle,
+    miss = false;
+  function say(a, b) {
+    speech.textContent = [a, b].join("\n");
+  }
+  function help() {
+    const left = directions.filter((d, i) => fill[i] < 1);
+    if (step === 1 && left.length < 4 && left.length > 0) say("还差" + left.join("、") + "，", "再推一推！");else say(...prompts[step]);
+  }
+  function remind() {
+    clearTimeout(idle);
+    helper.classList.remove("nudge");
+    if (root.hidden || step === 3 || dialog.open || drag) return;
+    idle = setTimeout(() => {
+      helper.classList.add("nudge");
+      say(["泥团怎么放？", "泥要怎么推？", "模具怎么合？"][step], "点我看示范吧！");
+    }, 10000);
+  }
+  function draw() {
+    const [u, r, d, l] = fill;
+    const rect = get("#afu-reach rect");
+    rect.setAttribute("x", 117 - 60 * l);
+    rect.setAttribute("y", 117 - 77 * u);
+    rect.setAttribute("width", 66 + 60 * (r + l));
+    rect.setAttribute("height", 66 + 77 * (u + d));
+    Array.from(push.children).forEach((a, i) => a.hidden = fill[i] >= 1);
+    const value = step === 0 ? 0 : step === 3 ? 100 : 50 + Math.floor(25 * (u + r + d + l) / 4);
+    bar.firstElementChild.style.width = value + "%";
+    bar.setAttribute("aria-valuenow", value);
+    get("output").textContent = value + "%";
+  }
+  function show() {
+    board.dataset.step = step;
+    clay.hidden = step !== 0;
+    push.hidden = step !== 1;
+    get(".fill").toggleAttribute("hidden", step === 0);
+    back.hidden = step < 2;
+    back.disabled = step === 3;
+    back.classList.toggle("closed", step === 3);
+    reset.disabled = step === 0 && !miss;
+    next.disabled = step !== 3;
+    draw();
+    help();
+    remind();
+  }
+  function advance() {
+    step++;
+    miss = false;
+    show();
+    save();
+    if (step === 3 && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
+      const x = board.clientWidth / 4;
+      for (const item of [mould, back]) item.animate([{
+        translate: -x + "px 0"
+      }, {
+        translate: "0px 0"
+      }], {
+        duration: 380,
+        easing: "ease-out"
+      });
+    }
+  }
+  function begin(e) {
+    if (drag || e.button !== 0 || dialog.open || step === 3) return;
+    const piece = e.currentTarget;
+    const r = piece.getBoundingClientRect(),
+      t = mould.getBoundingClientRect();
+    drag = {
+      piece,
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      tx: t.left + t.width / 2 - r.left - r.width / 2,
+      ty: t.top + t.height / 2 - r.top - r.height / 2,
+      size: t.width,
+      start: [...fill],
+      near: false
+    };
+    piece.setPointerCapture(e.pointerId);
+    piece.classList.add("moving");
+    remind();
+    help();
+  }
+  function move(e) {
+    if (drag?.id !== e.pointerId) return;
+    const g = drag,
+      dx = e.clientX - g.x,
+      dy = e.clientY - g.y;
+    if (g.piece === push) {
+      const axis = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 1 : 3 : dy > 0 ? 2 : 0;
+      const travel = Math.max(Math.abs(dx), Math.abs(dy));
+      if (travel < 3) return;
+      const amount = (travel - 3) / (g.size * (axis % 2 ? .19 : .265));
+      const old = fill[axis];
+      fill[axis] = Math.min(1, Math.max(old, g.start[axis] + amount));
+      if (fill[axis] !== old) {
+        draw();
+        if (fill[axis] === 1) help();
+      }
+      if (fill.every(v => v === 1)) say("填满啦！", "可以松手了。");
+      return;
+    }
+    const near = Math.hypot(dx - g.tx, dy - g.ty) < g.size * (step === 0 ? .33 : .25);
+    if (g.near !== near) {
+      board.classList.toggle("ready", near);
+      if (near) say("对准啦！", "现在松开手。");else help();
+      g.near = near;
+    }
+    g.piece.style.setProperty("--move", (near ? g.tx : dx) + "px");
+    g.piece.style.setProperty("--lift", (near ? g.ty : dy) + "px");
+  }
+  function stop(cancel) {
+    if (!drag) return;
+    const g = drag;
+    drag = null;
+    const p = g.piece;
+    if (p.hasPointerCapture(g.id)) p.releasePointerCapture(g.id);
+    board.classList.remove("ready");
+    p.classList.remove("moving");
+    p.style.removeProperty("--move");
+    p.style.removeProperty("--lift");
+    if (cancel) {
+      fill = g.start;
+      show();
+      return;
+    }
+    if (p === push) {
+      if (fill.every(v => v === 1)) advance();else {
+        draw();
+        help();
+        remind();
+        save();
+      }
+    } else if (g.near) advance();else {
+      miss = true;
+      reset.disabled = false;
+      say("再试试，", step === 0 ? "把泥拖到中间。" : "把小孔对齐。");
+      remind();
+    }
+  }
+  for (const p of [clay, push, back]) {
+    p.onpointerdown = begin;
+    p.onpointermove = move;
+    p.onpointerup = e => {
+      if (drag?.id === e.pointerId) {
+        move(e);
+        stop(false);
+      }
+    };
+    p.onlostpointercapture = p.onpointercancel = e => {
+      if (drag?.id === e.pointerId) stop(true);
+    };
+    p.onclick = e => {
+      if (e.detail !== 0 || drag || p.hidden || p.disabled || dialog.open) return;
+      if (p === push) spread(fill.findIndex(v => v < 1));else advance();
+    };
+  }
+  function spread(i) {
+    if (i < 0 || step !== 1 || drag) return;
+    fill[i] = 1;
+    if (fill.every(v => v === 1)) advance();else {
+      draw();
+      help();
+      remind();
+      save();
+    }
+  }
+  push.onkeydown = e => {
+    const i = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"].indexOf(e.key);
+    if (i !== -1) {
+      e.preventDefault();
+      spread(i);
+    }
+  };
+  function startOver() {
+    stop(true);
+    fill = [0, 0, 0, 0];
+    step = 0;
+    miss = false;
+    show();
+    save();
+  }
+  function play() {
+    const i = Math.min(step, 2);
+    lesson.classList.remove("running");
+    lesson.dataset.act = i;
+    get(".cue").textContent = tutorial[i];
+    get("#mold-lesson-name").textContent = ["跟阿福放泥团", "跟阿福推开泥团", "跟阿福合模"][i];
+    void lesson.offsetWidth;
+    lesson.classList.add("running");
+  }
+  helper.onclick = () => {
+    stop(true);
+    clearTimeout(idle);
+    dialog.showModal();
+    play();
+  };
+  again.onclick = play;
+  go.onclick = get(".close").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    lesson.classList.remove("running");
+    help();
+    remind();
+  };
+  function save() {
+    state.molding = {
+      step,
+      fill: [...fill]
+    };
+    state.progress[1] = Number(bar.getAttribute("aria-valuenow"));
+    saveState();
+  }
+  return {
+    restart: startOver,
+    enter() {
+      step = state.molding.step;
+      fill = [...state.molding.fill];
+      miss = false;
+      show();
+    },
+    leave() {
+      stop(true);
+      clearTimeout(idle);
+    }
+  };
+}
+
+function createTrimming(root) {
+  const get = selector => root.querySelector(selector);
+  const work = get(".work"),
+    tool = get(".tool"),
+    cut = get(".cut"),
+    tip = get(".tip");
+  const helper = get(".helper"),
+    speech = get(".speech"),
+    bar = get("[role=progressbar]"),
+    again = craftRestart,
+    next = craftNext;
+  const dialog = get("dialog"),
+    teach = get(".teach"),
+    replay = get(".replay"),
+    go = get(".try");
+  const outline = get("#trim-outline"),
+    N = TRIM_SEGMENTS,
+    length = outline.getTotalLength();
+  const points = Array.from({
+    length: N
+  }, (_, i) => outline.getPointAtLength(length * i / N));
+  const outside = points.map(p => [182 + (p.x - 182) * 2, 232 + (p.y - 232) * 2].join(" "));
+  let step = 1,
+    done = Array(N).fill(false),
+    count = 0,
+    drag = null,
+    idle,
+    frame;
+  const prompts = [null, ["看到泥边了吗？", "点左边的木刮刀。"], ["沿着橙色虚线，", "慢慢刮一圈吧！"], ["边缘光滑啦，", "可以去晾干了！"]];
+  function say(a, b) {
+    speech.textContent = [a, b].join("\n");
+  }
+  function hint() {
+    if (step === 2 && count > 0) {
+      const p = points[done.findIndex(n => !n)];
+      const where = p.y < 124 ? "上面" : p.y > 336 ? "下面" : p.x > 182 ? "右边" : "左边";
+      say(count < 72 ? "继续沿虚线刮，" : "还有一点泥边，", "试试刮" + where + "吧！");
+    } else say(...prompts[step]);
+  }
+  function remind() {
+    clearTimeout(idle);
+    helper.classList.remove("nudge");
+    if (root.hidden || step === 3 || drag || dialog.open) return;
+    idle = setTimeout(() => {
+      helper.classList.add("nudge");
+      say([null, "用什么来修整？", "怎么刮泥边？"][step], "点我看示范吧！");
+    }, 10000);
+  }
+  function meter(v) {
+    bar.setAttribute("aria-valuenow", v);
+    bar.firstElementChild.style.width = v + "%";
+    get("output").textContent = v + "%";
+  }
+  function draw() {
+    let fringe = "",
+      guide = "";
+    for (let i = 0; i < N; i++) {
+      if (done[i]) continue;
+      const j = (i + 1) % N;
+      if (i === 0 || done[i - 1]) {
+        fringe += "M182 232L" + outside[i] + " ";
+        guide += "M" + points[i].x + " " + points[i].y;
+      }
+      fringe += "L" + outside[j] + " ";
+      if (j === 0 || done[j]) fringe += "Z";
+      guide += "L" + points[j].x + " " + points[j].y;
+    }
+    get(".extra").setAttribute("d", fringe);
+    get(".guideEdge").setAttribute("d", guide);
+    get(".guideLine").setAttribute("d", guide);
+    meter(Math.floor(100 * count / N));
+  }
+  function render() {
+    work.dataset.step = step;
+    tool.hidden = step === 3;
+    tool.setAttribute("aria-pressed", step === 2);
+    cut.hidden = step !== 2;
+    again.disabled = step === 1;
+    next.disabled = step !== 3;
+    get(".art").setAttribute("aria-label", step === 3 ? "修整好的大阿福" : "边缘带有多余泥土的大阿福");
+    draw();
+    hint();
+    remind();
+  }
+  function change(s) {
+    step = s;
+    render();
+    save();
+  }
+  function release() {
+    if (!drag) return;
+    const g = drag;
+    drag = null;
+    if (g.node.hasPointerCapture(g.id)) g.node.releasePointerCapture(g.id);
+    tip.setAttribute("visibility", "hidden");
+  }
+  function reset() {
+    release();
+    done.fill(false);
+    count = 0;
+    change(1);
+  }
+  function begin(e) {
+    if (e.button !== 0 || drag || dialog.open) return;
+    const node = e.currentTarget;
+    drag = {
+      node,
+      id: e.pointerId,
+      r: node.getBoundingClientRect(),
+      before: count
+    };
+    node.setPointerCapture(e.pointerId);
+    remind();
+    say("沿着虚线走，", "松手也能接着刮。");
+    drag.last = local(e);
+  }
+  function local(e) {
+    const r = drag.r;
+    return {
+      x: (e.clientX - r.left) * 365 / r.width,
+      y: (e.clientY - r.top) * 456 / r.height
+    };
+  }
+  function mark(i) {
+    i = (i + N) % N;
+    if (!done[i]) {
+      done[i] = true;
+      count++;
+    }
+  }
+  function shave(p) {
+    let best = Infinity,
+      index = 0;
+    for (let i = 0; i < N; i++) {
+      const d = (points[i].x - p.x) ** 2 + (points[i].y - p.y) ** 2;
+      if (d < best) {
+        index = i;
+        best = d;
+      }
+    }
+    if (best > 39 * 39) {
+      tip.setAttribute("visibility", "hidden");
+      return;
+    }
+    for (let k = -2; k <= 2; k++) mark(index + k);
+    tip.setAttribute("visibility", "visible");
+    tip.setAttribute("transform", "translate(" + points[index].x + " " + points[index].y + ")");
+  }
+  function update(e) {
+    if (drag?.id !== e.pointerId) return;
+    const p = local(e),
+      a = drag.last;
+    const distance = Math.hypot(p.x - a.x, p.y - a.y);
+    if (distance < 2) return;
+    const pieces = Math.min(90, Math.ceil(distance / 7)),
+      prior = count;
+    for (let i = 0; i <= pieces; i++) shave({
+      x: a.x + (p.x - a.x) * i / pieces,
+      y: a.y + (p.y - a.y) * i / pieces
     });
-  });
-  return nearest;
-}
-
-function updateTrimProgressDisplay() {
-  normalizeTrimState();
-  renderTrimGame();
-  const progress = state.progress[2];
-  $("#progressBar").style.width = `${progress}%`;
-  $("#progressText").textContent = `${progress}%`;
-  $("#stageStatus").textContent = `脱模与修整进行中 · ${progress}%`;
-}
-
-trimGuide.addEventListener("pointerdown", (event) => {
-  if (state.stage !== 2 || state.progress[2] >= 100) return;
-  if (state.trimTool !== "scraper") {
-    showToast("请先从左侧工具架选择刮刀");
-    return;
+    drag.last = p;
+    if (count === prior) return;
+    for (let i = 0; i < N; i++) if (!done[i] && done[(i + N - 1) % N] && (done[(i + 1) % N] || done[(i + 2) % N])) mark(i);
+    if (count >= N - 2) {
+      done.fill(true);
+      count = N;
+      release();
+      change(3);
+    } else draw();
   }
-  snapshot();
-  const point = trimPoint(event);
-  trimDrag = { pointerId: event.pointerId, lastPoint: point, validDistance: 0, missed: false };
-  trimGuide.setPointerCapture(event.pointerId);
-  trimGame.classList.add("is-trimming");
-  trimBladeCursor.style.left = `${point.localX}px`;
-  trimBladeCursor.style.top = `${point.localY}px`;
-  event.preventDefault();
-});
-
-trimGuide.addEventListener("pointermove", (event) => {
-  if (!trimDrag || event.pointerId !== trimDrag.pointerId) return;
-  const point = trimPoint(event);
-  trimBladeCursor.style.left = `${point.localX}px`;
-  trimBladeCursor.style.top = `${point.localY}px`;
-  const stepDistance = Math.hypot(point.x - trimDrag.lastPoint.x, point.y - trimDrag.lastPoint.y);
-  trimDrag.lastPoint = point;
-  if (stepDistance < 2 || stepDistance > 130) return;
-
-  const nearest = nearestTrimZone(point);
-  if (nearest.distance > 78) {
-    trimDrag.missed = true;
-    return;
+  function end(e, cancel = false) {
+    if (drag?.id !== e.pointerId) return;
+    if (!cancel) update(e);
+    if (!drag) return;
+    const g = drag;
+    release();
+    if (g.before === count) say("找找橙色虚线，", "按住沿线滑动。");else {
+      hint();
+      save();
+    }
+    remind();
   }
-
-  const gain = stepDistance / 3.4;
-  state.trimZones[nearest.zone] = Math.min(100, state.trimZones[nearest.zone] + gain);
-  trimDrag.validDistance += stepDistance;
-  updateTrimProgressDisplay();
-  if (Math.random() > .72) {
-    const stageRect = stageArea.getBoundingClientRect();
-    addDust(event.clientX - stageRect.left, event.clientY - stageRect.top, 2);
-  }
-});
-
-function endTrimDrag(event) {
-  if (!trimDrag || event.pointerId !== trimDrag.pointerId) return;
-  const validDistance = trimDrag.validDistance;
-  const missed = trimDrag.missed;
-  trimDrag = null;
-  trimGame.classList.remove("is-trimming");
-  normalizeTrimState();
-  if (state.progress[2] >= 100) {
-    showToast("修整完成，溢出的泥料已经清除");
-    addDust(stageArea.clientWidth / 2, stageArea.clientHeight / 2, 16);
-  } else if (validDistance < 18 || missed) {
-    state.trimMisses += 1;
-    showToast("请贴着提示线慢慢滑动");
-  } else {
-    const labels = { top: "上方", right: "右侧", bottom: "下方", left: "左侧" };
-    const unfinished = Object.entries(state.trimZones).filter(([, value]) => value < 99).map(([zone]) => labels[zone]);
-    showToast(`继续修整${unfinished.join("、")}`);
-  }
-  saveState();
-  render();
-}
-
-trimGuide.addEventListener("pointerup", endTrimDrag);
-trimGuide.addEventListener("pointercancel", endTrimDrag);
-
-let kneadingDrag = null;
-
-function moveGestureCursor(event) {
-  const rect = stageArea.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
-  gestureCursor.style.left = `${x}px`;
-  gestureCursor.style.top = `${y}px`;
-  return { x, y };
-}
-
-function isClayPoint(event) {
-  if (state.stage !== 0 || state.progress[0] >= 100) return false;
-  // Use the stationary wrapper so frame swaps and stretching cannot move the hit area.
-  const rect = figureWrap.getBoundingClientRect();
-  if (!rect.width || !rect.height) return false;
-  const x = (event.clientX - rect.left - rect.width / 2) / (rect.width * .49);
-  const y = (event.clientY - rect.top - rect.height / 2) / (rect.height * .40);
-  return x * x + y * y <= 1;
-}
-
-function updateKneadingProgress() {
-  const progress = state.progress[0];
-  $("#progressBar").style.width = `${progress}%`;
-  $("#progressText").textContent = `${progress}%`;
-  $("#stageStatus").textContent = progress >= 100 ? "本步骤已完成" : `揉泥进行中 · ${progress}%`;
-  $("#interactionHint").textContent = progress >= 100 ? "揉泥完成，可以进入下一步" : "继续按住泥团来回拖动";
-  $("#stageNote").hidden = progress > 0;
-  $("#nextButton").disabled = progress < 100;
-  renderKneadingFrame(progress);
-  figureWrap.classList.toggle("active", progress > 0 && progress < 100);
-  renderKneadingVisual();
-}
-
-figureWrap.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0 || kneadingDrag || !isClayPoint(event)) return;
-  snapshot();
-  kneadingDrag = {
-    pointerId: event.pointerId,
-    x: event.clientX,
-    y: event.clientY,
-    travel: 0,
-    pixelsPerPercent: figureWrap.clientWidth * .02,
+  cut.onpointerdown = begin;
+  cut.onpointermove = update;
+  cut.onpointerup = e => end(e);
+  cut.onpointercancel = cut.onlostpointercapture = e => end(e, true);
+  tool.onclick = () => {
+    if (drag) return;
+    if (step === 1) change(2);
+    if (step === 2) {
+      hint();
+      cut.focus({
+        preventScroll: true
+      });
+    }
   };
-  figureWrap.setPointerCapture(event.pointerId);
-  stageArea.classList.add("clay-hovering");
-  figureWrap.classList.add("is-kneading");
-  moveGestureCursor(event);
-  event.preventDefault();
-});
-
-figureWrap.addEventListener("pointermove", (event) => {
-  if (state.stage !== 0 || state.progress[0] >= 100) return;
-  if (!kneadingDrag) {
-    const overClay = isClayPoint(event);
-    if (overClay) moveGestureCursor(event);
-    stageArea.classList.toggle("clay-hovering", overClay);
-    return;
+  function along() {
+    if (step !== 2 || drag) return;
+    for (let i = 0; i < 6 && count < N; i++) mark(done.indexOf(false));
+    change(count === N ? 3 : 2);
   }
-  if (kneadingDrag.pointerId !== event.pointerId) return;
-  const { x, y } = moveGestureCursor(event);
-  const distance = Math.hypot(event.clientX - kneadingDrag.x, event.clientY - kneadingDrag.y);
-  kneadingDrag.x = event.clientX;
-  kneadingDrag.y = event.clientY;
-  kneadingDrag.travel += distance;
-  const increase = Math.floor(kneadingDrag.travel / kneadingDrag.pixelsPerPercent);
-  if (!increase) return;
-  kneadingDrag.travel %= kneadingDrag.pixelsPerPercent;
-  state.progress[0] = Math.min(100, state.progress[0] + increase);
-  updateKneadingProgress();
-  addDust(x, y, Math.min(3, increase));
-  if (state.progress[0] >= 100) {
-    showToast("揉泥完成，可以进入下一步了");
-    endKneading(event);
+  cut.onkeydown = e => {
+    if (e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      along();
+    }
+  };
+  cut.onclick = e => {
+    if (e.detail === 0) along();
+  };
+  const titles = [null, "选一把木刮刀", "跟阿福修泥边"];
+  const cues = [null, "点一下木刮刀，准备修整", "按住沿虚线滑动，刮掉多余的泥"];
+  function stop() {
+    cancelAnimationFrame(frame);
+    teach.classList.remove("running");
   }
-});
-
-function endKneading(event) {
-  if (!kneadingDrag || kneadingDrag.pointerId !== event.pointerId) return;
-  kneadingDrag = null;
-  if (figureWrap.hasPointerCapture(event.pointerId)) figureWrap.releasePointerCapture(event.pointerId);
-  stageArea.classList.remove("clay-hovering");
-  figureWrap.classList.remove("is-kneading");
-  saveState();
-  render();
+  function play() {
+    stop();
+    const act = Math.min(step, 2);
+    teach.dataset.act = act;
+    get("#trim-lesson-name").textContent = titles[act];
+    get(".cue").textContent = cues[act];
+    void teach.offsetWidth;
+    teach.classList.add("running");
+    if (act !== 2) return;
+    const shape = get("#trim-icon"),
+      blade = get(".sampleBlade"),
+      total = shape.getTotalLength();
+    const start = performance.now(),
+      reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
+    function tick(t) {
+      const progress = reduced ? .18 : Math.min(1, Math.max(0, (t - start - 260) / 3980));
+      const p = shape.getPointAtLength(total * progress);
+      blade.style.transform = "translate(" + p.x + "px," + p.y + "px)";
+      if (!reduced && progress < 1) frame = requestAnimationFrame(tick);
+    }
+    tick(start);
+  }
+  helper.onclick = () => {
+    if (drag) return;
+    clearTimeout(idle);
+    dialog.showModal();
+    play();
+  };
+  replay.onclick = play;
+  go.onclick = get(".close").onclick = () => dialog.close();
+  dialog.onclose = () => {
+    stop();
+    hint();
+    remind();
+  };
+  function save() {
+    state.trimTool = step === 1 ? "" : "scraper";
+    state.trimSegments = [...done];
+    state.progress[2] = Math.floor(100 * count / N);
+    saveState();
+  }
+  return {
+    restart: reset,
+    enter() {
+      done = [...state.trimSegments];
+      count = done.filter(Boolean).length;
+      step = count === N ? 3 : state.trimTool === "scraper" || count ? 2 : 1;
+      render();
+    },
+    leave() {
+      if (drag) save();
+      clearTimeout(idle);
+      stop();
+      release();
+    }
+  };
 }
 
-figureWrap.addEventListener("pointerup", endKneading);
-figureWrap.addEventListener("pointercancel", endKneading);
-figureWrap.addEventListener("lostpointercapture", endKneading);
-figureWrap.addEventListener("pointerleave", () => {
-  if (!kneadingDrag) stageArea.classList.remove("clay-hovering");
-});
+function createDrying(root) {
+  const get = selector => root.querySelector(selector);
+  const wet = get(".wet"),
+    dry = get(".dry"),
+    work = get(".work");
+  const dialog = get("dialog"),
+    helper = get(".helper"),
+    speech = get(".speech"),
+    track = get(".track");
+  const restart = craftRestart,
+    next = craftNext,
+    go = get(".try"),
+    range = get("input");
+  const duration = DRYING_DURATION;
+  let elapsed = 0,
+    stamp = 0,
+    frame = 0,
+    phase = -1;
+  for (let i = 0; i < 18; i++) {
+    const dot = document.createElement("i");
+    dot.style.cssText = "left:" + i * 37 % 99 + "%;top:" + i * 23 % 89 + "%;width:" + (2 + i % 4) + "px;aspect-ratio:1;animation-delay:-" + i * .31 + "s";
+    get(".dust").append(dot);
+  }
+  const lines = [["看，泥坯还是", "深灰色的。"], ["水分慢慢散去，", "颜色变浅啦！"], ["晾干啦！", "可以去上色了！"]];
+  function paint() {
+    const ratio = elapsed / duration;
+    const fade = ratio * ratio * (3 - 2 * ratio);
+    const done = ratio === 1;
+    wet.style.opacity = 1 - fade;
+    dry.style.opacity = fade;
+    track.firstElementChild.style.transform = "scaleX(" + ratio + ")";
+    track.setAttribute("aria-valuenow", Math.floor(100 * ratio));
+    get("output").textContent = done ? "100%" : (Math.ceil((duration - elapsed) / 100) / 10).toFixed(1) + " 秒";
+    const current = done ? 2 : ratio > .4 ? 1 : 0;
+    if (current !== phase) {
+      phase = current;
+      speech.textContent = lines[phase].join("\n");
+      root.classList.toggle("done", done);
+      helper.classList.toggle("nudge", done);
+      get(".label").textContent = done ? "晾干完成" : "自然晾干中";
+      next.disabled = !done;
+      work.setAttribute("aria-label", done ? "晾干的浅灰色大阿福" : "正在晾干的泥坯");
+    }
+  }
+  function pause() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    work.classList.remove("active");
+  }
+  function tick(t) {
+    elapsed = Math.min(duration, elapsed + Math.max(0, t - stamp));
+    stamp = t;
+    paint();
+    state.progress[3] = Math.floor(100 * elapsed / duration);
+    if (elapsed === duration) {
+      pause();
+      saveState();
+    } else frame = requestAnimationFrame(tick);
+  }
+  function resume() {
+    if (root.hidden || document.hidden || dialog.open || elapsed >= duration || frame) return;
+    stamp = performance.now();
+    work.classList.add("active");
+    frame = requestAnimationFrame(tick);
+  }
+  function start() {
+    pause();
+    elapsed = 0;
+    state.progress[3] = 0;
+    paint();
+    saveState();
+    resume();
+  }
+  function slide() {
+    const value = range.valueAsNumber;
+    get(".split").style.setProperty("--slide", value + "%");
+    range.setAttribute("aria-valuetext", "晾干前占 " + value + "%");
+  }
+  range.oninput = slide;
+  range.onpointerdown = e => {
+    const image = get(".portraits").getBoundingClientRect();
+    const offset = Math.abs(e.clientX - image.left - image.width * range.valueAsNumber / 100) < 19 ? e.clientX - image.left - image.width * range.valueAsNumber / 100 : 0;
+    const move = ev => {
+      range.value = 100 * (ev.clientX - image.left - offset) / image.width;
+      slide();
+    };
+    e.preventDefault();
+    range.setPointerCapture(e.pointerId);
+    move(e);
+    range.onpointermove = move;
+    range.onlostpointercapture = () => range.onpointermove = null;
+  };
+  helper.onclick = () => {
+    pause();
+    go.textContent = elapsed === duration ? "知道啦" : "继续晾干";
+    get(".replay").textContent = "重看变化";
+    range.value = 50;
+    slide();
+    dialog.showModal();
+  };
+  get(".replay").onclick = () => {
+    dialog.close();
+    start();
+  };
+  go.onclick = get(".close").onclick = () => dialog.close();
+  dialog.onclose = resume;
+  document.addEventListener("visibilitychange", () => {
+    if (root.hidden) return;
+    if (document.hidden) {
+      pause();
+      saveState();
+    } else resume();
+  });
+  return {
+    restart: start,
+    enter() {
+      phase = -1;
+      elapsed = state.progress[3] * duration / 100;
+      get(".before").src = wet.src;
+      get(".after").src = dry.src;
+      restart.disabled = false;
+      paint();
+      Promise.allSettled([wet.decode(), dry.decode()]).then(resume);
+    },
+    leave() {
+      pause();
+    }
+  };
+}
+
+function setupPaintLesson(root) {
+  const get = s => root.querySelector(s),
+    all = s => [...root.querySelectorAll(s)];
+  const chapters = [["脸部", "肤色", "#efb9a9", "head", "按住右边的「肤色」，拖到阿福的脸上再松手。"], ["衣服", "自定义颜色", "#ef7fa5", "pink", "点「自定义颜色」，选好颜色并确认，阿福的衣服就换色啦！"], ["最后添加纹样", "团花纹", "#d95a70", "flower", "四个部位都涂好后，把喜欢的纹样拖到衣服上，再松手。"]];
+  const entry = $("#afu-paint .entry"),
+    lesson = get(".lesson"),
+    scene = get(".scene"),
+    gesture = get(".gesture");
+  let chapter = 0;
+  function play() {
+    const [part, label, swatch, layer, copy] = chapters[chapter],
+      picker = chapter === 1;
+    scene.getAnimations({
+      subtree: true
+    }).forEach(a => a.cancel());
+    all(".choices button").forEach((b, i) => b.setAttribute("aria-pressed", i === chapter));
+    get(".explain").textContent = copy;
+    get(".part b").textContent = part;
+    get(".part span").textContent = chapter === 2 ? "已解锁" : picker ? "已上色" : "待上色";
+    get(".swatch span").textContent = get(".ghost span").textContent = label;
+    scene.style.setProperty("--swatch", swatch);
+    get(".pick").hidden = get(".chips").hidden = !picker;
+    get(".ghost").hidden = get(".swatch").hidden = picker;
+    const shown = [[], ["head", "blue"], ["head", "blue", "fish", "black"]][chapter];
+    const target = get("[data-id=" + layer + "]");
+    all("[data-id]").forEach(el => el.hidden = !shown.includes(el.dataset.id) && el !== target);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = scene.getBoundingClientRect();
+    function center(el, x = .5, y = .5) {
+      const r = el.getBoundingClientRect();
+      return {
+        transform: "translate(" + (r.left - box.left + x * r.width) + "px," + (r.top - box.top + y * r.height) + "px)"
+      };
+    }
+    const from = center(get(picker ? ".pick i" : ".swatch")),
+      to = picker ? center(get(".chips i:last-child")) : center(get(".doll"), chapter ? .135 : .5, chapter ? .55 : .28);
+    const timing = {
+      duration: 3600,
+      fill: "both"
+    };
+    gesture.animate([{
+      ...from,
+      opacity: 0
+    }, {
+      ...from,
+      opacity: 1,
+      offset: .12
+    }, {
+      ...from,
+      opacity: 1,
+      offset: .32,
+      easing: "ease-in-out"
+    }, {
+      ...to,
+      opacity: 1,
+      offset: .68
+    }, {
+      ...to,
+      opacity: 0,
+      offset: .78
+    }, {
+      ...to,
+      opacity: 0
+    }], timing);
+    target.animate([{
+      opacity: 0
+    }, {
+      opacity: 0,
+      offset: .7
+    }, {
+      opacity: 1,
+      offset: .82
+    }, {
+      opacity: 1
+    }], timing);
+    if (picker) get(".pick i").animate([{
+      background: "#315f9f"
+    }, {
+      background: "#315f9f",
+      offset: .7
+    }, {
+      background: swatch,
+      offset: .82
+    }, {
+      background: swatch
+    }], timing);
+  }
+  all(".choices button").forEach((b, i) => b.onclick = () => {
+    chapter = i;
+    play();
+  });
+  get(".again").onclick = play;
+  entry.onclick = () => {
+    loadCraftImages(root);
+    lesson.showModal();
+    play();
+  };
+  get(".back").onclick = get(".close").onclick = () => lesson.close();
+  lesson.onclose = () => scene.getAnimations({
+    subtree: true
+  }).forEach(a => a.cancel());
+}
+
 stageImage.addEventListener("dragstart", (event) => event.preventDefault());
 
 $("#closeCompletion").addEventListener("click", () => { $("#completionCard").hidden = true; });
@@ -2064,11 +2166,12 @@ document.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft") $("#storybookPrev").click();
     return;
   }
-  if (workshopShell.hidden) return;
+  if (workshopShell.hidden || event.defaultPrevented || workshopShell.querySelector("dialog[open]")) return;
   if (event.key === "Escape" && !$("#worksHistory").hidden) {
     $("#worksHistory").hidden = true;
     return;
   }
+  if (!$("#worksHistory").hidden || !$("#completionCard").hidden || !$("#paintErrorDialog").hidden || event.target.matches("input, textarea")) return;
   if (event.key === "ArrowRight") completeCurrentStage();
   if (event.key === "ArrowLeft") goPrevious();
   if (event.key.toLowerCase() === "s") saveState(true);

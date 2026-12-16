@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=6" />
+    <link rel="stylesheet" href="styles.css?v=8" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -53,7 +53,7 @@
       </dialog>
     </main>
 
-    <main class="workshop-shell" id="workshopShell" hidden>
+    <main class="workshop-shell crafting" id="workshopShell" hidden>
       <div class="workbench-base" aria-hidden="true"></div>
       <div class="ambient-light ambient-light-one" aria-hidden="true"></div>
       <div class="ambient-light ambient-light-two" aria-hidden="true"></div>
@@ -77,151 +77,382 @@
         </div>
       </header>
 
-      <section class="left-panel glass-panel" aria-label="制作步骤">
-        <p class="panel-kicker">制作流程</p>
-        <ol class="step-list" id="stepList"></ol>
-        <div class="history-actions">
-          <button type="button" id="undoButton" title="撤销当前步骤的上一次操作">↶ <span>撤销</span></button>
-          <button type="button" id="redoButton" title="重新制作并返回第一步揉泥">↷ <span>重做</span></button>
-        </div>
-      </section>
+      <svg class="craft-symbols" width="0" height="0" aria-hidden="true">
+        <defs>
+          <g id="afu-buddy">
+            <defs><clipPath id="afu-outline"><path d="M521 160Q532 149 548 145Q578 119 620 144L643 157Q656 121 690 137C718 148 718 195 682 200Q685 211 676 218L679 243C710 229 720 276 687 291Q678 296 664 290Q652 306 623 314L630 318Q652 320 654 331Q671 336 696 375L707 405Q728 425 716 431L706 434L711 452H474L477 428Q459 425 481 400Q516 339 539 331Q539 324 551 321Q518 313 506 301C470 313 449 264 478 249L489 250L489 225L483 218L482 209C453 214 433 174 463 148Q496 122 515 161Z"/></clipPath></defs>
+            <image href="assets/home-gaze-poster.webp" width="1080" height="608" x="0" y="0" preserveAspectRatio="none" clip-path="url(#afu-outline)"/>
+          </g>
+        </defs>
+      </svg>
 
-      <section class="stage-area" id="stageArea" aria-label="泥人制作区">
-        <div class="figure-shadow" aria-hidden="true"></div>
-        <div class="stage-note" id="stageNote">按住鼠标开始揉泥吧！</div>
-        <div class="mold-game" id="moldGame" hidden>
-          <div class="mold-target-outline" id="moldTargetOutline" aria-hidden="true">
-            <span>放置位置</span>
-          </div>
-          <img class="front-mold" id="frontMold" src="assets/front-mold.webp" alt="大阿福正面模具" loading="lazy" decoding="async" />
-          <svg class="clay-fill-surface" id="clayFillSurface" viewBox="0 0 300 380" role="img" aria-label="按住泥土向四个方向拉伸，填满大阿福轮廓" hidden>
-            <defs>
-              <clipPath id="dafuSilhouette">
-                <ellipse cx="150" cy="230" rx="113" ry="137"></ellipse>
-                <ellipse cx="150" cy="116" rx="76" ry="82"></ellipse>
-                <circle cx="91" cy="87" r="43"></circle>
-                <circle cx="209" cy="87" r="43"></circle>
-              </clipPath>
-              <radialGradient id="clayGradient" cx="38%" cy="30%" r="72%">
-                <stop offset="0%" stop-color="#80675b"></stop>
-                <stop offset="62%" stop-color="#564138"></stop>
-                <stop offset="100%" stop-color="#382a25"></stop>
-              </radialGradient>
-            </defs>
-            <g clip-path="url(#dafuSilhouette)">
-              <rect id="claySpreadRect" x="122" y="172" width="56" height="56" rx="24" fill="url(#clayGradient)"></rect>
-            </g>
-            <g class="clay-silhouette-guide" aria-hidden="true">
-              <ellipse cx="150" cy="230" rx="113" ry="137"></ellipse>
-              <ellipse cx="150" cy="116" rx="76" ry="82"></ellipse>
-              <circle cx="91" cy="87" r="43"></circle>
-              <circle cx="209" cy="87" r="43"></circle>
-            </g>
-          </svg>
-          <div class="fill-directions" id="fillDirections" aria-hidden="true" hidden>
-            <span data-fill-direction="up">↑</span>
-            <span data-fill-direction="right">→</span>
-            <span data-fill-direction="down">↓</span>
-            <span data-fill-direction="left">←</span>
-          </div>
-          <button class="drag-piece clay-piece" id="clayPiece" type="button" aria-label="拖动泥坯放入正面模具">
-            <img src="assets/clay-piece.webp" alt="泥坯" draggable="false" loading="lazy" decoding="async" />
+      <section id="craft" class="shop" aria-label="大阿福的泥人工坊">
+        <header><span></span><h2></h2></header>
+        <ol aria-label="制作步骤"></ol>
+        <section id="afu-knead" class="craft-step" hidden>
+          <div class="ground"></div>
+          <button type="button" class="lump" aria-label="按住泥团来回揉，也可以使用左右方向键">
+            <img data-src="assets/knead-step-0.webp" alt="">
+            <img data-src="assets/knead-step-1.webp" alt="">
+            <img data-src="assets/knead-step-2.webp" alt="">
+            <img data-src="assets/knead-step-3.webp" alt="">
+            <img data-src="assets/knead-step-4.webp" alt="">
+            <img data-src="assets/knead-step-5.webp" alt="">
+            <img data-src="assets/knead-step-6.webp" alt="">
           </button>
-          <button class="drag-piece back-mold-piece" id="backMoldPiece" type="button" aria-label="拖动背面模具对齐定位线" hidden>
-            <img src="assets/back-mold.webp" alt="背面模具" draggable="false" loading="lazy" decoding="async" />
+          <div class="meter">
+            <div role="progressbar" aria-label="揉泥进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+            <output aria-live="off">0%</output>
+          </div>
+          <button class="helper" type="button" aria-label="点大阿福看揉泥示范" aria-haspopup="dialog">
+            <span class="words">
+              <span class="speech" role="status">按住泥团，来回揉一揉吧！</span>
+              <span class="watch"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="m8 5.8 6.2 4.2L8 14.2Z" fill="#fff7e5"/></svg>看示范</span>
+            </span>
+            <svg class="buddy" viewBox="430 112 303 331" aria-hidden="true"><use href="#afu-buddy"/></svg>
           </button>
-          <div class="magnet-hint" id="magnetHint" aria-live="polite">定位线靠近了，松开即可吸附</div>
-          <div class="mold-phase-badge" id="moldPhaseBadge">第 1 步 · 放入泥坯</div>
-        </div>
-        <div class="trim-game" id="trimGame" hidden>
-          <div class="trim-tool-rack" aria-label="修整工具">
-            <button class="trim-tool" id="scraperTool" type="button" aria-pressed="false">
-              <span class="scraper-icon" aria-hidden="true"><i></i></span>
-              <span>刮刀</span>
+          <dialog aria-labelledby="afu-lesson-name">
+            <button class="close" aria-label="关闭" type="button"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+            <div class="teach">
+              <small>操作示范</small>
+              <h3 id="afu-lesson-name">跟阿福学揉泥</h3>
+              <svg class="sketch" viewBox="0 0 342 185" aria-hidden="true">
+                <ellipse cx="171" cy="152" rx="130" ry="13" fill="#eaceac"/>
+                <g class="drawclay" stroke="#77432e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M67 141Q55 117 89 101Q98 78 125 80Q150 59 180 72Q220 65 234 92Q267 93 272 121Q294 154 231 154Q79 165 67 141Z" fill="#c68a5f"/>
+                  <path d="M68 120Q63 154 146 148T272 128Q281 157 220 153L127 156Q53 157 68 120" fill="#ab6d48" stroke="none"/>
+                  <path d="M97 111q8-11 20-11m90-10q8 1 14 10m-65 33q11 5 19 0m61-18 5 4" fill="none" stroke="#945a39"/>
+                </g>
+                <g class="arrows" stroke="#ae4e2c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M76 53H26m13-12L26 53l13 12M270 53h48m-13-12 13 12-13 12"/>
+                </g>
+                <g class="sketchhand">
+                  <g transform="translate(171 8) scale(.73) rotate(14) translate(-171 0)" stroke="#793d27" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round">
+                    <path d="M161 42Q151 49 148 66L136 85C132 97 147 99 156 82L162 78V112C162 126 179 126 179 112V85C181 97 194 96 195 85V80C197 89 209 88 210 76V70C216 79 224 74 224 64Q225 54 211 42L209 29H165Z" fill="#fff9ee"/>
+                    <path d="M179 85v-9m16 4v-8m15-2v-4" fill="none"/>
+                    <rect x="157" y="17" width="61" height="23" rx="8" fill="#c24b33"/>
+                    <path d="M166 28h43" stroke="#ffd090" stroke-dasharray="2 6"/>
+                  </g>
+                </g>
+              </svg>
+              <p class="cue" aria-live="polite">先按住泥团</p>
+            </div>
+            <div class="buttons">
+              <button class="replay" type="button">再看一次</button>
+              <button class="try" type="button">我来试试</button>
+            </div>
+          </dialog>
+        </section>
+
+        <section id="afu-mold" class="craft-step" hidden>
+          <div class="work" data-step="0">
+            <div class="mould">
+              <img class="front" data-src="assets/front-mold.webp" alt="大阿福正面模具">
+              <svg class="fill" viewBox="0 0 300 300" hidden aria-hidden="true">
+                <defs>
+                  <clipPath id="afu-well"><path d="M111 55Q148 32 188 55Q221 49 221 85Q241 105 225 130Q242 156 226 203Q217 230 203 239Q196 264 150 259Q102 262 95 240Q70 224 65 182Q59 150 74 130Q56 107 79 85Q76 49 111 55Z"/></clipPath>
+                  <clipPath id="afu-reach"><rect x="117" y="117" width="66" height="66" rx="32"/></clipPath>
+                  <radialGradient id="afu-umber" cx=".42" cy=".36" r=".7"><stop stop-color="#d3a67a"/><stop offset="1" stop-color="#6a4026"/></radialGradient>
+                </defs>
+                <g clip-path="url(#afu-well)">
+                  <g clip-path="url(#afu-reach)">
+                    <rect width="300" height="300" fill="url(#afu-umber)"/>
+                    <image data-src="assets/clay-piece.webp" x="32" y="8" width="236" height="292" preserveAspectRatio="none" opacity=".86"/>
+                  </g>
+                </g>
+              </svg>
+              <button class="push" type="button" hidden aria-label="按住泥，从中间推向四周，或使用方向键">
+                <span aria-hidden="true">↑</span><span aria-hidden="true">→</span><span aria-hidden="true">↓</span><span aria-hidden="true">←</span>
+              </button>
+            </div>
+            <button class="pick clay" type="button" aria-label="拖动泥团到正面模具中，或按回车放入">
+              <img data-src="assets/clay-piece.webp" alt=""><span>泥团</span>
+            </button>
+            <button class="pick back" type="button" hidden aria-label="拖动背面模具到正面模具上，或按回车合模">
+              <img data-src="assets/back-mold.webp" alt=""><span>背面模具</span>
             </button>
           </div>
-          <div class="trim-figure" id="trimFigure">
-            <img class="trim-image trim-image-clean" src="assets/clay-figure.webp" alt="修整完成的大阿福" draggable="false" loading="lazy" decoding="async" />
-            <img class="trim-image trim-image-rough" id="trimRoughImage" src="assets/trim-rough.webp" alt="刚脱模、边缘带有溢泥的大阿福" draggable="false" loading="lazy" decoding="async" />
-            <svg class="trim-guide" id="trimGuide" viewBox="0 0 1000 1240" role="img" aria-label="沿大阿福外轮廓的修整提示线">
-              <g class="trim-guide-base" aria-hidden="true">
-                <path d="M155 450 C175 270 300 145 500 140 C700 145 825 270 845 450"></path>
-                <path d="M845 450 C895 650 880 950 740 1100"></path>
-                <path d="M740 1100 C640 1215 360 1215 260 1100"></path>
-                <path d="M260 1100 C120 950 105 650 155 450"></path>
-              </g>
-              <g class="trim-guide-progress" aria-hidden="true">
-                <path data-trim-path="top" pathLength="100" d="M155 450 C175 270 300 145 500 140 C700 145 825 270 845 450"></path>
-                <path data-trim-path="right" pathLength="100" d="M845 450 C895 650 880 950 740 1100"></path>
-                <path data-trim-path="bottom" pathLength="100" d="M740 1100 C640 1215 360 1215 260 1100"></path>
-                <path data-trim-path="left" pathLength="100" d="M260 1100 C120 950 105 650 155 450"></path>
-              </g>
-            </svg>
-            <div class="trim-blade-cursor" id="trimBladeCursor" aria-hidden="true"><i></i></div>
+          <div class="meter">
+            <div role="progressbar" aria-label="翻模进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+            <output aria-live="off">0%</output>
           </div>
-          <div class="trim-phase-badge" id="trimPhaseBadge">先从工具架选择刮刀</div>
-        </div>
-        <div class="figure-wrap" id="figureWrap">
-          <div class="figure-glow" aria-hidden="true"></div>
-          <div class="kneading-progress" id="kneadingProgress" hidden>
-            <div class="kneading-progress-head"><span>揉泥进度</span><strong id="kneadingProgressText">0%</strong></div>
-            <div class="kneading-track"><span id="kneadingBar"></span></div>
-          </div>
-          <div class="drying-progress" id="dryingProgress" hidden>
-            <div class="drying-progress-head">
-              <span>自然晾干中</span>
-              <strong id="dryingCountdown">5.0 秒</strong>
+          <button class="helper" type="button" aria-label="点大阿福看翻模示范" aria-haspopup="dialog">
+            <span class="words">
+              <span class="speech" role="status">把泥团拖进模具里吧！</span>
+              <span class="watch"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="m8 5.8 6.2 4.2L8 14.2Z" fill="#fff7e5"/></svg>看示范</span>
+            </span>
+            <svg class="buddy" viewBox="430 112 303 331" aria-hidden="true"><use href="#afu-buddy"/></svg>
+          </button>
+          <dialog aria-labelledby="mold-lesson-name">
+            <button class="close" aria-label="关闭" type="button"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+            <div class="teach">
+              <small>操作示范</small>
+              <h3 id="mold-lesson-name">跟阿福学翻模</h3>
+              <svg class="sketch" viewBox="0 0 340 184" aria-hidden="true">
+                <defs>
+                  <g id="afu-tray" stroke="#8f6041" stroke-width="2.8" fill="#fff5de">
+                    <rect x="-55" y="-69" width="110" height="138" rx="51"/>
+                    <path d="M-8 -69v10h16v-10M-8 69V59h16v10M-55 -8h9V8h-9M55 -8h-9V8h9" fill="#ebd3ad"/>
+                    <g fill="#a47552" stroke="none"><circle cx="-38" cy="-42" r="3.5"/><circle cx="38" cy="-42" r="3.5"/><circle cx="-38" cy="42" r="3.5"/><circle cx="38" cy="42" r="3.5"/></g>
+                  </g>
+                  <path id="afu-shape" d="M-19-45Q0-55 19-45Q35-47 32-27Q42-16 32-6Q48 48 12 51H-12Q-48 48-32-6Q-42-16-32-27Q-35-47-19-45Z"/>
+                  <g id="afu-finger" transform="rotate(-24)" stroke="#813e26" stroke-width="3" stroke-linejoin="round">
+                    <path d="M-7 30V2C-7-8 6-8 6 2V19Q12 11 18 20Q24 15 30 23Q39 17 40 32Q41 47 33 53H5L-15 35Q-23 20-7 30Z" fill="#fffbef"/>
+                    <rect x="3" y="50" width="34" height="12" fill="#c35332" rx="5"/>
+                  </g>
+                </defs>
+                <g class="tray">
+                  <use href="#afu-tray"/>
+                  <use href="#afu-shape" fill="#e4c9aa" stroke="#c6996d" stroke-width="2"/>
+                  <path d="M-14-21q4-5 8 0M6-21q4-5 8 0M-6-12q6 6 12 0M-24 8Q0 27 24 8" fill="none" stroke="#986346" stroke-width="3" stroke-linecap="round"/>
+                  <use href="#afu-shape" class="samplefill" fill="#975e40"/>
+                </g>
+                <g class="put">
+                  <path d="M-28 8Q-24-24-8-22Q4-29 21-14Q40 14 15 19Q-30 29-28 8" fill="#af7650" stroke="#744026" stroke-width="3"/>
+                  <use href="#afu-finger"/>
+                </g>
+                <g class="smooth">
+                  <g stroke="#a84129" stroke-width="3.5" stroke-linecap="round" fill="none">
+                    <path d="M170 69V38m-8 8 8-8 8 8M170 115v31m-8-8 8 8 8-8M151 92h-17m8-8-8 8 8 8M189 92h17m-8-8 8 8-8 8"/>
+                  </g>
+                  <g class="point"><use href="#afu-finger"/></g>
+                </g>
+                <g class="cover"><use href="#afu-tray"/><use href="#afu-finger"/></g>
+              </svg>
+              <p class="cue" aria-live="polite"></p>
             </div>
-            <div class="drying-track"><span id="dryingBar"></span></div>
+            <div class="buttons">
+              <button class="replay" type="button">再看一次</button>
+              <button class="try" type="button">我来试试</button>
+            </div>
+          </dialog>
+        </section>
+
+        <section id="afu-trim" class="craft-step" hidden>
+          <svg class="symbols" width="0" height="0" aria-hidden="true">
+            <defs>
+              <g id="trim-stick" stroke="#7e4324" stroke-width="2.2" stroke-linejoin="round">
+                <path d="M0 0Q1-14 10-22L31-34L40-24L20-5Q11 3 0 0Z" fill="#e9ac5f"/>
+                <path d="M0 0Q13-2 25-15L38-27L40-24L20-5Q11 3 0 0Z" fill="#c67538" stroke="none"/>
+                <path d="M30-33L74-77Q80-83 87-76Q93-70 86-63L41-22Z" fill="#b5512e"/>
+                <path d="M37-34L77-73" stroke="#f5a569" stroke-linecap="round"/>
+                <path d="M27-31L34-38L46-25L39-19Z" fill="#ffce72"/>
+              </g>
+            </defs>
+          </svg>
+          <div class="work" data-step="1">
+            <button class="tool" type="button" aria-label="选择木刮刀" aria-pressed="false">
+              <svg viewBox="-6 -86 104 96" aria-hidden="true"><use href="#trim-stick"/></svg>
+              <span>木刮刀</span>
+            </button>
+            <div class="figure">
+              <svg class="art" viewBox="0 0 365 456" aria-label="带着多余泥边的大阿福泥坯" role="img">
+                <defs>
+                  <path id="trim-outline" d="M182 59 C201 58 224 64 239 75 C263 69 288 87 287 111 C307 124 316 149 308 168 C319 185 322 215 322 249 Q327 309 301 354 Q287 382 265 394 Q236 419 183 418 Q129 419 99 394 Q73 379 60 351 Q37 303 43 247 Q45 194 60 167 Q50 139 78 113 C79 86 101 72 126 76 Q149 59 182 59Z"/>
+                  <clipPath id="trim-clip">
+                    <use href="#trim-outline"/>
+                    <path class="extra" d="M0 0H365V456H0Z"/>
+                  </clipPath>
+                </defs>
+                <image data-src="assets/trim-rough.webp" width="365" height="456" clip-path="url(#trim-clip)"/>
+                <g class="guide" fill="none" stroke-linejoin="round" stroke-linecap="round">
+                  <path class="guideEdge" stroke="#69331d" stroke-width="11"/>
+                  <path class="guideLine" stroke="#ffc15b" stroke-width="6" stroke-dasharray="9 9"/>
+                </g>
+                <g class="tip" visibility="hidden"><use href="#trim-stick" transform="scale(1.04)"/></g>
+              </svg>
+              <button type="button" class="cut" aria-label="按住沿橙色虚线修整，键盘可连续按方向键沿线修整" hidden></button>
+            </div>
           </div>
-          <img id="stageImage" class="stage-image" alt="当前制作阶段的惠山泥人素材" decoding="async" />
-          <img id="kneadingBlendImage" class="kneading-blend-image" alt="" aria-hidden="true" decoding="async" />
-          <div class="paint-asset-layers" id="paintAssetLayers" aria-hidden="true" hidden>
-            <div class="paint-asset-layer" data-paint-layer="clothes"><img alt="" /></div>
-            <div class="paint-asset-layer paint-pattern-layer" data-paint-pattern-layer><img alt="" /></div>
-            <div class="paint-asset-layer" data-paint-layer="pants"><img alt="" /></div>
-            <div class="paint-asset-layer" data-paint-layer="fish"><img alt="" /></div>
-            <div class="paint-asset-layer" data-paint-layer="head"><img alt="" /></div>
+          <div class="meter">
+            <div role="progressbar" aria-label="脱模修整进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+            <output aria-live="off">0%</output>
           </div>
-          <div class="paint-wash" id="paintWash" aria-hidden="true"></div>
-          <div class="figure-pattern" id="figurePattern" aria-hidden="true">如意</div>
-          <div class="figure-prop" id="figureProp" aria-hidden="true">✿</div>
-          <button class="eye-point" id="eyePoint" type="button" aria-label="为大阿福点睛" hidden></button>
+          <button class="helper" type="button" aria-label="点大阿福看脱模修整示范" aria-haspopup="dialog">
+            <span class="words">
+              <span class="speech" role="status">点左边的木刮刀，准备修整吧！</span>
+              <span class="watch"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="m8 5.8 6.2 4.2L8 14.2Z" fill="#fff7e5"/></svg>看示范</span>
+            </span>
+            <svg class="buddy" viewBox="430 112 303 331" aria-hidden="true"><use href="#afu-buddy"/></svg>
+          </button>
+          <dialog aria-labelledby="trim-lesson-name">
+            <button class="close" aria-label="关闭" type="button"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+            <div class="teach">
+              <small>操作示范</small>
+              <h3 id="trim-lesson-name">跟阿福学脱模修整</h3>
+              <svg class="sketch" viewBox="0 0 340 184" aria-hidden="true">
+                <defs>
+                  <g id="trim-finger" transform="rotate(-24)" stroke="#813e26" stroke-width="3" stroke-linejoin="round">
+                    <path d="M-7 30V2C-7-8 6-8 6 2V19Q12 11 18 20Q24 15 30 23Q39 17 40 32Q41 47 33 53H5L-15 35Q-23 20-7 30Z" fill="#fffbef"/>
+                    <rect x="3" y="50" width="34" height="12" fill="#c35332" rx="5"/>
+                  </g>
+                  <path id="trim-icon" d="M170 33 C202 33 215 47 215 75 C241 118 219 155 170 155 C121 155 99 118 125 75 C125 47 138 33 170 33Z"/>
+                </defs>
+                <ellipse cx="170" cy="156" rx="88" ry="9" fill="#e7cbab"/>
+                <g class="little" stroke="#75412a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path class="frill" d="M122 81L107 62 122 50 131 23 153 26 168 11 188 25 212 22 218 48 231 68 224 85 241 104 232 131 237 148 212 153 195 165 156 160 116 166 112 145 97 134 104 116 95 97Z" fill="#ad7248"/>
+                  <use href="#trim-icon" fill="#d59a6c"/>
+                  <g fill="none">
+                    <path d="M126 78Q135 100 170 100T214 78M146 68q6-8 12 0m24 0q6-8 12 0M161 81q9 8 18 0M134 111q11 21 36 21t36-21M159 114q11 10 22 0"/>
+                    <path d="M143 52q12 5 19-9m12 0q5 10 20 8"/>
+                  </g>
+                </g>
+                <g class="demoPick">
+                  <rect x="28" y="36" width="101" height="115" rx="24" fill="#fff5e3" stroke="#b4764a" stroke-width="3"/>
+                  <use href="#trim-stick" transform="translate(42 127) scale(.82)"/>
+                  <use href="#trim-finger" class="tap" x="80" y="93"/>
+                </g>
+                <g class="demoTrim">
+                  <use href="#trim-icon" fill="none" stroke="#ffdb76" stroke-dasharray="5 5" stroke-width="4"/>
+                  <g class="sampleBlade"><use href="#trim-stick" transform="scale(.72) rotate(35)"/></g>
+                </g>
+              </svg>
+              <p class="cue" aria-live="polite"></p>
+            </div>
+            <div class="buttons">
+              <button class="replay" type="button">再看一次</button>
+              <button class="try" type="button">我来试试</button>
+            </div>
+          </dialog>
+        </section>
+        <section id="afu-dry" class="craft-step" hidden>
+          <div class="work" role="img" aria-label="大阿福的泥坯慢慢变浅">
+            <div class="sunlight" aria-hidden="true"></div>
+            <div class="doll">
+              <img class="wet" alt="" data-src="assets/clay-figure.webp" draggable="false">
+              <img class="dry" alt="" data-src="assets/clay-figure-dry.webp" draggable="false">
+            </div>
+            <svg class="breeze" viewBox="0 0 430 345" fill="none" stroke="#fffce9" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 119C42 122 74 100 108 101C131 102 134 77 118 79Q109 81 112 89" stroke-width="2.9"/>
+              <path d="M22 135C49 133 93 113 120 118C141 121 126 137 120 129" stroke-width="2"/>
+              <path d="M301 233C345 229 380 197 402 200C425 201 422 224 410 220" stroke-width="2.7"/>
+              <path d="M324 243Q362 239 391 221" stroke-width="2.1"/>
+            </svg>
+            <div class="dust" aria-hidden="true"></div>
+          </div>
+          <div class="meter">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path class="clock" d="M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"/>
+              <path class="check" d="M5 12l5 5L20 6"/>
+            </svg>
+            <span class="label">自然晾干中</span>
+            <div class="track" role="progressbar" aria-label="晾干进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div></div></div>
+            <output aria-live="off">5.0 秒</output>
+          </div>
+          <button class="helper" type="button" aria-label="点大阿福，对比晾干前后" aria-haspopup="dialog">
+            <span class="words">
+              <span class="speech" role="status">等一等，看看泥人的颜色。</span>
+              <span class="watch"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="m8 5.8 6.2 4.2L8 14.2Z" fill="#fff7e5"/></svg>看变化</span>
+            </span>
+            <svg class="buddy" viewBox="430 112 303 331" aria-hidden="true"><use href="#afu-buddy"/></svg>
+          </button>
+          <dialog aria-labelledby="dry-title">
+            <button class="close" type="button" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+            <small class="kicker">阿福小课堂</small>
+            <h3 id="dry-title">阿福的颜色变了吗？</h3>
+            <div class="compare">
+              <div class="split">
+                <div class="portraits" aria-hidden="true">
+                  <img alt="" class="before">
+                  <img alt="" class="after">
+                  <div class="divider"><svg viewBox="0 0 30 30" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="m11 10-5 5 5 5M19 10l5 5-5 5"/></svg></div>
+                </div>
+                <span>晾干前</span><span>晾干后</span>
+                <input type="range" min="0" max="100" value="50" aria-label="左右拖动，对比晾干前后的泥坯">
+              </div>
+              <p>左右拖动，看看泥坯从深灰变成浅灰。</p>
+              <p>这里用 5 秒演示，真正的泥人要晾更久哦。</p>
+            </div>
+            <div class="buttons">
+              <button type="button" class="replay">再看一次</button>
+              <button type="button" class="try">继续晾干</button>
+            </div>
+          </dialog>
+        </section>
+        <section id="afu-paint" aria-label="上色" hidden>
+            <div class="figure-wrap" id="figureWrap">
+              <div class="figure-glow" aria-hidden="true"></div>
+              <img id="stageImage" class="stage-image" alt="当前制作阶段的惠山泥人素材" decoding="async" />
+              <div class="paint-asset-layers" id="paintAssetLayers" aria-hidden="true" hidden>
+                <div class="paint-asset-layer" data-paint-layer="clothes"><img alt="" /></div>
+                <div class="paint-asset-layer paint-pattern-layer" data-paint-pattern-layer><img alt="" /></div>
+                <div class="paint-asset-layer" data-paint-layer="pants"><img alt="" /></div>
+                <div class="paint-asset-layer" data-paint-layer="fish"><img alt="" /></div>
+                <div class="paint-asset-layer" data-paint-layer="head"><img alt="" /></div>
+              </div>
+              <div class="paint-wash" id="paintWash" aria-hidden="true"></div>
+              <div class="figure-pattern" id="figurePattern" aria-hidden="true">如意</div>
+              <div class="figure-prop" id="figureProp" aria-hidden="true">✿</div>
+              <button class="eye-point" id="eyePoint" type="button" aria-label="为大阿福点睛" hidden></button>
+            </div>
+          <aside class="paint-tools" aria-label="上色工具">
+            <button type="button" class="entry" aria-haspopup="dialog" aria-controls="paintLesson">
+              <svg class="buddy" viewBox="430 112 303 331" aria-hidden="true"><use href="#afu-buddy"/></svg>
+              <span>
+                <span id="paintHint" aria-live="polite"></span>
+                <span class="watch"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="m8 5.8 6.2 4.2L8 14.2Z" fill="#fff7e5"/></svg>大阿福课堂</span>
+              </span>
+            </button>
+            <div id="optionGroup"></div>
+            <div class="history-actions">
+              <button type="button" id="undoButton" title="撤销当前步骤的上一次操作">↶ <span>撤销</span></button>
+              <button type="button" id="redoButton" title="重新制作并返回第一步揉泥">↷ <span>重做</span></button>
+            </div>
+          </aside>
+          <div class="meter">
+            <div role="progressbar" aria-label="上色进度" aria-valuemin="0" aria-valuemax="100"><div id="progressBar"></div></div>
+            <output id="progressText">0%</output>
+          </div>
+          <div class="navigation">
+            <button id="prevButton" type="button"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>上一步</button>
+            <button id="nextButton" type="button">完成作品<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+          </div>
+        </section>
+        <div class="navigation">
+          <button class="restart" type="button" disabled><svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 2 8M4 4v6h6"/></svg>重新开始</button>
+          <button class="next" type="button" disabled>下一步<svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
-        <div class="clay-dust" id="clayDust" aria-hidden="true"></div>
-        <div class="gesture-cursor" id="gestureCursor" aria-hidden="true"></div>
       </section>
 
-      <aside class="right-panel glass-panel" aria-live="polite">
-        <div class="current-step-line">
-          <span>当前步骤</span>
-          <strong id="stepCounter">1 / 5</strong>
-        </div>
-        <h1 id="stepTitle">揉泥</h1>
-        <div class="progress-track"><span id="progressBar"></span></div>
-        <p class="progress-text" id="progressText">0%</p>
-        <p class="task-copy" id="taskCopy"></p>
-        <div class="tip-card">
-          <span class="tip-icon" aria-hidden="true">♧</span>
-          <div><b>师傅提示</b><p id="tipCopy"></p></div>
-        </div>
-        <div class="interaction-hint" id="interactionHint"></div>
-        <div class="option-group" id="optionGroup"></div>
-      </aside>
-
-      <footer class="bottom-controls">
-        <button class="secondary-button" id="prevButton" type="button">← 返回上一步</button>
-        <div class="stage-status" id="stageStatus">准备开始</div>
-        <button class="primary-button" id="nextButton" type="button">进入下一步 →</button>
-      </footer>
-
-      <div class="patience-dialog" id="patienceDialog" role="dialog" aria-modal="true" aria-labelledby="patienceTitle" hidden>
-        <div class="patience-dialog-card">
-          <span class="patience-dialog-icon" aria-hidden="true">⌛</span>
-          <h2 id="patienceTitle">再耐心等一会儿</h2>
-          <p>制作泥人，只有慢慢来才能做好。</p>
-          <button class="primary-button" id="closePatienceDialog" type="button">知道了</button>
-        </div>
+      <div id="afu-paint-class">
+        <dialog id="paintLesson" class="lesson" aria-labelledby="afu-class-name" role="dialog">
+          <button type="button" class="close" aria-label="收起大阿福课堂"><svg viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+          <h2 id="afu-class-name"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></svg>大阿福课堂</h2>
+          <div class="choices" role="group" aria-label="选择示范">
+            <button type="button" aria-pressed="true">拖动上色</button>
+            <button type="button" aria-pressed="false">自选衣色</button>
+            <button type="button" aria-pressed="false">添加纹样</button>
+          </div>
+          <div class="scene" aria-hidden="true">
+            <div class="doll">
+            <img data-src="assets/clay-figure-dry.webp" alt="">
+            <img data-src="assets/paint-clothes-blue.webp" data-id="blue" alt="">
+            <img data-src="assets/paint-clothes-pink.webp" data-id="pink" alt="">
+            <img data-src="assets/paint-pattern-flower.webp" data-id="flower" alt="">
+            <img data-src="assets/paint-pants-black.webp" data-id="black" alt="">
+            <img data-src="assets/paint-fish.webp" data-id="fish" alt="">
+            <img data-src="assets/paint-head.webp" data-id="head" alt="">
+            </div>
+            <div class="example">
+              <div class="part"><b>脸部</b><span>待上色</span></div>
+              <div class="swatch"><i></i><span>肤色</span></div>
+              <div class="pick" hidden><i></i>自定义颜色</div>
+              <div class="chips" hidden><i></i><i></i><i></i></div>
+            </div>
+            <div class="gesture">
+              <div class="ghost"><i></i><span>肤色</span></div>
+              <svg viewBox="-23 -8 68 78" width="44" height="50" aria-hidden="true"><g stroke="#77442c" stroke-width="3" stroke-linejoin="round">
+                <path d="M-7 30V2C-7-8 6-8 6 2V19Q12 11 18 20Q24 15 30 23Q39 17 40 32Q41 47 33 53H5L-15 35Q-23 20-7 30Z" fill="#fffbef"/>
+                <rect x="3" y="50" width="34" height="12" fill="#c35332" rx="5"/>
+              </g></svg>
+            </div>
+          </div>
+          <p class="explain" aria-live="polite">按住右边的「肤色」，拖到阿福的脸上再松手。</p>
+          <div class="actions">
+            <button class="again" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>再看一次</button>
+            <button class="back" type="button">我来试试</button>
+          </div>
+        </dialog>
       </div>
 
       <div class="patience-dialog" id="paintErrorDialog" role="dialog" aria-modal="true" aria-labelledby="paintErrorTitle" hidden>
@@ -300,6 +531,6 @@
         </form>
       </dialog>
     </section>
-    <script src="app.js?v=8"></script>
+    <script src="app.js?v=10"></script>
   </body>
 </html>
