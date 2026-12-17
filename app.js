@@ -242,8 +242,9 @@ function loadSavedWorks() {
   }
 }
 
-function saveWorks() {
-  localStorage.setItem(WORKS_STORAGE_KEY, JSON.stringify(savedWorks));
+function saveWorks(works) {
+  localStorage.setItem(WORKS_STORAGE_KEY, JSON.stringify(works));
+  savedWorks = works;
 }
 
 function escapeHtml(value) {
@@ -257,7 +258,8 @@ function escapeHtml(value) {
 }
 
 function showExperienceView(view) {
-  ["#paintErrorDialog", "#completionCard", "#worksHistory"].forEach((selector) => {
+  $("#completionCard").close();
+  ["#paintErrorDialog", "#worksHistory"].forEach((selector) => {
     const overlay = $(selector);
     if (overlay) overlay.hidden = true;
   });
@@ -627,24 +629,95 @@ function renderWorksHistory() {
   }).join("");
 }
 
-async function drawThumbnailLayer(context, source, width, height) {
-  if (!source) return;
-  const image = await loadPaintImage(source);
-  context.drawImage(image, 0, 0, width, height);
+const award = $("#completionCard");
+const artwork = $("#completionFigure");
+let awardTimer;
+let awardId;
+
+async function showAward() {
+  const next = $("#nextButton");
+  if (next.disabled || award.open) return;
+  next.disabled = true;
+  const project = state;
+  try {
+    const sources = [stages[4].image, ...Array.from(paintAssetLayers.querySelectorAll("img"), image => image.src)];
+    const layers = await Promise.all(sources.map(loadPaintImage));
+    if (state !== project || state.stage !== 4 || workshopShell.hidden) return;
+    const ctx = artwork.getContext("2d");
+    ctx.clearRect(0, 0, artwork.width, artwork.height);
+    for (const image of layers) ctx.drawImage(image, 0, 0, artwork.width, artwork.height);
+    const now = new Date();
+    awardId = String(now.getTime());
+    $("#workDate").dateTime = now.toISOString();
+    $("#workDate").textContent = now.toLocaleDateString("zh-CN", { year: "numeric", month: "long", day: "numeric" });
+    $("#awardStatus").textContent = "";
+    const from = stageImage.getBoundingClientRect();
+    award.classList.add("celebrating");
+    award.showModal();
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced) {
+      const to = artwork.getBoundingClientRect();
+      artwork.animate([
+        { transform: `translate(${from.x + from.width/2 - to.x - to.width/2}px,${from.y + from.height/2 - to.y - to.height/2}px) scale(${from.width/to.width})` },
+        { transform: "none" }
+      ], { duration: 1200, easing: "ease-in-out" });
+      for (let i = 0; i < 14; i++) {
+        const star = document.createElement("i");
+        const angle = i * Math.PI / 7;
+        star.textContent = i % 3 ? "✦" : "✧";
+        star.setAttribute("aria-hidden", "true");
+        star.style.cssText = `left:${46 + Math.cos(angle)*55}%;top:${46 + Math.sin(angle)*50}%;animation-delay:${.45 + i%4*.15}s;font-size:${18+i%4*6}px`;
+        artwork.after(star);
+      }
+    }
+    awardTimer = setTimeout(() => {
+      award.querySelectorAll("i").forEach(star => star.remove());
+      award.classList.remove("celebrating");
+      $("#closeCompletion").focus({ preventScroll: true });
+    }, reduced ? 600 : 3400);
+  } catch (error) {
+    console.error(error);
+    showToast("作品暂时没能显示，请再试一次");
+  } finally {
+    next.disabled = false;
+  }
 }
 
-async function createWorkThumbnail() {
+function downloadCertificate(name, maker) {
   const canvas = document.createElement("canvas");
-  canvas.width = 280;
-  canvas.height = 350;
-  const context = canvas.getContext("2d");
-  await drawThumbnailLayer(context, stages[4].image, canvas.width, canvas.height);
-  for (const part of Object.keys(paintParts)) {
-    const asset = state.paintAreas[part];
-    await drawThumbnailLayer(context, paintPreparedAssets[asset], canvas.width, canvas.height);
+  canvas.width = 1800;
+  canvas.height = 1060;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(2, 2);
+  ctx.fillStyle = "#fff6df";
+  ctx.fillRect(0, 0, 900, 530);
+  ctx.strokeStyle = "#b27635";
+  for (const m of [12, 16, 25]) ctx.strokeRect(m, m, 900 - 2*m, 530 - 2*m);
+  ctx.drawImage(artwork, 60, 83, 290, 362);
+  ctx.textAlign = "center";
+  function print(text, y, size, x = 612, ink = "#662d1a") {
+    ctx.fillStyle = ink;
+    ctx.font = `bold ${size}px KaiTi, serif`;
+    ctx.fillText(text, x, y, 445);
   }
-  await drawThumbnailLayer(context, paintPreparedAssets[state.paintPattern], canvas.width, canvas.height);
-  return canvas.toDataURL("image/webp", .82);
+  print("━　作品证书　━", 94, 18);
+  print($("#awardTitle").textContent, 155, 40, 612, "#a12e18");
+  print("恭喜你！你用自己的双手，", 212, 21);
+  print("做出了属于你的惠山泥人大阿福。", 248, 21);
+  [name, maker, $("#workDate").textContent].forEach((value, i) => {
+    const y = 315 + i * 57;
+    print(["作品名称", "小小制作者", "制作日期"][i], y, 20, 450);
+    print(value, y, 22, 682);
+    ctx.fillRect(538, y + 10, 286, 1);
+  });
+  ctx.strokeStyle = "#b33722";
+  ctx.strokeRect(307, 390, 62, 62);
+  print("惠山", 416, 24, 338, "#b33722");
+  print("泥人", 444, 24, 338, "#b33722");
+  const link = document.createElement("a");
+  link.download = name + "-大阿福作品证书.png";
+  link.href = canvas.toDataURL();
+  link.click();
 }
 
 function snapshot() {
@@ -666,7 +739,8 @@ function restartProject() {
   leaveCraft();
   state = structuredClone(defaultState);
   history = [];
-  ["#completionCard", "#worksHistory", "#paintErrorDialog"].forEach((selector) => {
+  $("#completionCard").close();
+  ["#paintErrorDialog", "#worksHistory"].forEach((selector) => {
     $(selector).hidden = true;
   });
   saveState();
@@ -965,15 +1039,7 @@ function completeCurrentStage() {
     showToast(paintedCount < 4 ? "请先完成脸部、衣服、怀抱物和裤鞋上色" : "请最后选择一个纹样并拖到衣服区域");
     return;
   }
-  $("#completionImage").src = stageImage.src;
-  const completionFigure = $("#completionFigure");
-  completionFigure.querySelector(".completion-paint-layers")?.remove();
-  const completedPaint = paintAssetLayers.cloneNode(true);
-  completedPaint.id = "completionPaintLayers";
-  completedPaint.classList.add("completion-paint-layers");
-  completedPaint.removeAttribute("hidden");
-  completionFigure.append(completedPaint);
-  $("#completionCard").hidden = false;
+  showAward();
 }
 
 function goPrevious() {
@@ -2274,32 +2340,44 @@ function setupPaintLesson(root) {
 
 stageImage.addEventListener("dragstart", (event) => event.preventDefault());
 
-$("#closeCompletion").addEventListener("click", () => { $("#completionCard").hidden = true; });
-$("#finishButton").addEventListener("click", async () => {
-  const button = $("#finishButton");
-  button.disabled = true;
-  button.textContent = "正在保存作品…";
+award.addEventListener("close", () => {
+  clearTimeout(awardTimer);
+  award.querySelectorAll("i").forEach(star => star.remove());
+  award.classList.remove("celebrating");
+});
+$("#closeCompletion").addEventListener("click", () => award.close());
+$("#makeAnother").addEventListener("click", () => {
+  $("#workName").value = "福气满满";
+  $("#makerName").value = "";
+  restartProject();
+});
+award.addEventListener("input", () => { $("#awardStatus").textContent = ""; });
+$("#finishButton").addEventListener("click", () => {
+  const name = $("#workName").value.trim() || "我的大阿福";
+  const maker = $("#makerName").value.trim() || "小小传承人";
+  const status = $("#awardStatus");
   try {
-    const work = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      name: $("#workName").value.trim() || "我的大阿福",
-      wish: $("#workWish").value.trim() || "愿平安喜乐，岁岁常欢。",
-      maker: $("#makerName").value.trim() || "泥人学徒",
-      createdAt: new Date().toISOString(),
-      thumbnail: await createWorkThumbnail(),
-    };
-    savedWorks.unshift(work);
-    savedWorks = savedWorks.slice(0, 12);
-    saveWorks();
-    saveState();
-    showToast("作品卡已保存，可在“作品记录”中查看");
-    $("#completionCard").hidden = true;
+    downloadCertificate(name, maker);
   } catch (error) {
     console.error(error);
-    showToast("作品保存失败，请稍后重试");
-  } finally {
-    button.disabled = false;
-    button.textContent = "保存我的作品卡";
+    status.textContent = "证书生成失败，请再试一次";
+    return;
+  }
+  try {
+    const thumbnail = document.createElement("canvas");
+    thumbnail.width = 280;
+    thumbnail.height = 350;
+    thumbnail.getContext("2d").drawImage(artwork, 0, 0, 280, 350);
+    const work = {
+      id: awardId, name, maker, wish: $("#awardTitle").textContent,
+      createdAt: $("#workDate").dateTime,
+      thumbnail: thumbnail.toDataURL("image/webp", .82),
+    };
+    saveWorks([work, ...savedWorks.filter(item => item.id !== awardId)].slice(0, 12));
+    status.textContent = "已加入作品记录，证书已开始下载";
+  } catch (error) {
+    console.error(error);
+    status.textContent = "证书已开始下载，本机记录未保存";
   }
 });
 
@@ -2330,7 +2408,7 @@ document.addEventListener("keydown", (event) => {
     $("#worksHistory").hidden = true;
     return;
   }
-  if (!$("#worksHistory").hidden || !$("#completionCard").hidden || !$("#paintErrorDialog").hidden || event.target.matches("input, textarea")) return;
+  if (!$("#worksHistory").hidden || !$("#paintErrorDialog").hidden || event.target.matches("input, textarea")) return;
   if (event.key === "ArrowRight") completeCurrentStage();
   if (event.key === "ArrowLeft") goPrevious();
   if (event.key.toLowerCase() === "s") saveState(true);

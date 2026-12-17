@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=17" />
+    <link rel="stylesheet" href="styles.css?v=18" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -460,21 +460,29 @@
 
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-      <section class="completion-card" id="completionCard" hidden>
+      <dialog id="completionCard" aria-labelledby="awardTitle">
+        <p class="award-cheer">太棒啦！谢谢你把我做出来！</p>
         <div class="completion-inner">
-          <button class="close-completion" id="closeCompletion" type="button" aria-label="关闭作品卡">×</button>
-          <p class="panel-kicker">惠山泥人小工坊 · 成品档案</p>
-          <div class="completion-art"><div class="completion-figure" id="completionFigure"><img id="completionImage" alt="完成的大阿福作品" /></div></div>
-          <div class="completion-copy">
-            <p class="seal-label">匠心印记</p>
-            <h2>我的大阿福</h2>
-            <label>作品名称<input id="workName" type="text" maxlength="18" value="小小的祝福" /></label>
-            <label>一句话祝福<textarea id="workWish" rows="2" maxlength="48">愿家人平安喜乐，岁岁常欢。</textarea></label>
-            <label>制作者昵称<input id="makerName" type="text" maxlength="12" value="泥人学徒" /></label>
-            <button class="primary-button wide-button" id="finishButton" type="button">保存我的作品卡</button>
+          <div class="completion-art">
+            <canvas id="completionFigure" width="672" height="840" aria-label="完成的大阿福作品"></canvas>
+            <span aria-hidden="true">惠山<br>泥人</span>
           </div>
+          <div class="completion-copy">
+            <small>━　作品证书　━</small>
+            <h2 id="awardTitle">惠山泥人小小传承人</h2>
+            <p>恭喜你！你用自己的双手，<br>做出了属于你的惠山泥人大阿福。</p>
+            <label>作品名称<input id="workName" maxlength="10" value="福气满满" placeholder="给作品起个名字"></label>
+            <label>小小制作者<input id="makerName" maxlength="8" placeholder="写下你的小名"></label>
+            <div>制作日期<time id="workDate"></time></div>
+            <footer>
+              <button id="finishButton" type="button">保存作品</button>
+              <button id="makeAnother" type="button">再做一个</button>
+            </footer>
+            <output id="awardStatus" role="status"></output>
+          </div>
+          <button class="close-completion" id="closeCompletion" type="button" aria-label="返回上色">×</button>
         </div>
-      </section>
+      </dialog>
 
       <section class="works-history" id="worksHistory" role="dialog" aria-modal="true" aria-labelledby="worksHistoryTitle" hidden>
         <div class="works-history-inner">
@@ -598,6 +606,6 @@
       </dialog>
     </section>
     <script src="paint-local-assets.js"></script>
-    <script src="app.js?v=20"></script>
+    <script src="app.js?v=21"></script>
   </body>
 </html>
