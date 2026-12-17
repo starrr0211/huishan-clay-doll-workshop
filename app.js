@@ -413,9 +413,11 @@ function saveStoryProgress(index) {
 }
 
 function updateStoryEntry() {
-  const resume = storyResumeIndex !== null;
-  $("#storyEntryLabel").textContent = resume ? "继续上次阅读" : "翻阅绘本";
+  const resume = !storyFinished && storyResumeIndex !== null;
+  homeScene.dataset.reading = storyFinished ? "complete" : resume ? "in-progress" : "new";
+  $("#storyEntryLabel").textContent = storyFinished ? "再次阅读" : resume ? "继续阅读" : "翻阅绘本";
   $("#storyEntryDetail").textContent = resume ? `上次读到第 ${storyResumeIndex + 1} 页` : "读一读大阿福的故事";
+  $("#workshopEntryDetail").textContent = storyFinished ? "亲手制作大阿福" : "读完故事就能制作哦";
 }
 
 function renderStoryProgress() {
@@ -992,7 +994,7 @@ $("#nextButton").addEventListener("click", completeCurrentStage);
 $("#prevButton").addEventListener("click", goPrevious);
 introScreen.addEventListener("click", enterHomeFromIntro);
 $("#openStorybook").addEventListener("click", () => {
-  const resume = storyResumeIndex !== null;
+  const resume = !storyFinished && storyResumeIndex !== null;
   storyPageIndex = -1;
   storyTargetIndex = -1;
   $("#storybookPage").hidden = true;

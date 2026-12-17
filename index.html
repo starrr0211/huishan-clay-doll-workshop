@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=10" />
+    <link rel="stylesheet" href="styles.css?v=11" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -40,7 +40,7 @@
         <button class="shelf-object shelf-doll" id="openWorkshop" type="button">
           <span class="object-glow" aria-hidden="true"></span>
           <img src="assets/home-doll.webp" alt="等待制作的大阿福泥人" draggable="false" decoding="async" />
-          <span class="shelf-label"><b>开始制作</b><small>亲手完成一尊大阿福</small></span>
+          <span class="shelf-label"><b>开始制作</b><small id="workshopEntryDetail">读完故事就能制作哦</small></span>
         </button>
       </div>
       <dialog class="patience-dialog-card story-required-dialog" id="storyRequiredDialog" aria-labelledby="storyRequiredTitle" aria-describedby="storyRequiredMessage">
@@ -599,6 +599,6 @@
       </dialog>
     </section>
     <script src="paint-local-assets.js"></script>
-    <script src="app.js?v=17"></script>
+    <script src="app.js?v=18"></script>
   </body>
 </html>
