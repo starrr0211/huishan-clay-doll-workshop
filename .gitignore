@@ -7,6 +7,7 @@
 !preview-server.cjs
 !assets/
 !assets/*.webp
+!assets/knead-hand*.svg
 !assets/story-page-01.jpg
 !assets/story-audio-[0-9][0-9].wav
 !public/

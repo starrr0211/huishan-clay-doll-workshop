@@ -567,12 +567,12 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
 #craft .buttons .replay { border: 1px solid #b27352; color: var(--detail); box-shadow: none; }
 
 #afu-knead .ground { position: absolute; bottom: calc(123px + 2%); left: 50%; width: clamp(206px,31%,325px); height: 7.6%; transform: translate(-50%,-50%); background: radial-gradient(ellipse,#381b0cf5 5%,#3a180fac 40%,transparent 71%); filter: blur(4px); pointer-events: none; }
-#afu-knead .lump { position: absolute; width: min(38cqw,54dvh,475px); aspect-ratio: 1; left: 50%; bottom: 135px; transform: translateX(-50%); cursor: grab; touch-action: none; border-radius: 45%; }
+#afu-knead .lump { position: absolute; width: min(38cqw,54dvh,475px); aspect-ratio: 1; left: 50%; bottom: 135px; transform: translateX(-50%); cursor: url("assets/knead-hand.svg") 20 20, grab; touch-action: none; border-radius: 45%; }
 #afu-knead .lump img { pointer-events: none; width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; opacity: 0; transform-origin: 50% 82%; transition: transform .16s ease-out; filter: sepia(.21) brightness(1.23); }
 #afu-knead .lump img:first-child { opacity: 1; }
 #afu-knead .lump { isolation: isolate; }
 #afu-knead .lump img { mix-blend-mode: plus-lighter; }
-#afu-knead .lump.pressed { cursor: grabbing; }
+#afu-knead .lump.pressed { cursor: url("assets/knead-hand-closed.svg") 20 20, grabbing; }
 #afu-knead .lump.pressed img { transform: translateX(var(--shift,0px)) scale(1.047,.9) skewX(var(--tilt,0deg)); transition-duration: .09s; }
 #afu-knead .sketchhand { transform: translate(0,-15px) scale(1,.76); }
 #afu-knead .arrows { opacity: 0; }
