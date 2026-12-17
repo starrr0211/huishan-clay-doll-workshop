@@ -60,20 +60,15 @@
 
       <header class="topbar">
         <button class="brand" id="homeButton" type="button" aria-label="返回首页">
-          <span class="brand-mark" aria-hidden="true">⌂</span>
-          <span>
-            <strong>惠山泥人工坊</strong>
-            <small>一捧泥土 · 塑造美好</small>
-          </span>
+          <span aria-hidden="true">⌂</span><strong>回首页</strong>
         </button>
 
         <div class="top-actions" aria-label="工作台工具">
-          <button class="icon-button" id="saveButton" type="button"><span>▣</span><small>保存</small></button>
-          <button class="icon-button" id="exportButton" type="button"><span>↗</span><small>导出</small></button>
+          <button class="icon-button" id="saveButton" type="button" hidden><span>▣</span><small>保存</small></button>
+          <button class="icon-button" id="exportButton" type="button" hidden><span>↗</span><small>导出</small></button>
           <button class="icon-button" id="soundButton" type="button" aria-pressed="false"><span>♫</span><small>声音</small></button>
-          <button class="icon-button" id="resetButton" type="button"><span>↻</span><small>重置</small></button>
-          <button class="icon-button" id="worksHistoryButton" type="button"><span>▤</span><small>作品记录</small></button>
-          <span class="heritage-seal">非遗传承<br /><b>指尖上的匠心</b></span>
+          <button class="icon-button" id="resetButton" type="button"><span>↻</span><small>重新制作</small></button>
+          <button class="icon-button" id="worksHistoryButton" type="button"><span>▤</span><small>我的作品</small></button>
         </div>
       </header>
 
@@ -603,6 +598,7 @@
         </div>
       </dialog>
     </section>
-    <script src="app.js?v=16"></script>
+    <script src="paint-local-assets.js"></script>
+    <script src="app.js?v=17"></script>
   </body>
 </html>

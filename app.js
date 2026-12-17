@@ -699,7 +699,7 @@ function normalizePaintState() {
 async function loadPaintImage(source) {
   const image = new Image();
   let timeout;
-  image.src = source;
+  image.src = location.protocol === "file:" ? (window.paintLocalAssets?.[source] || source) : source;
   try {
     await Promise.race([
       image.decode(),
@@ -1067,10 +1067,37 @@ $("#closeWorksHistory").addEventListener("click", () => {
   $("#worksHistory").hidden = true;
   $("#worksHistoryButton").focus();
 });
-$("#resetButton").addEventListener("click", () => {
-  if (!window.confirm("确定要清空当前制作进度吗？")) return;
-  restartProject();
-  showToast("工作台已重置");
+const remakeDialog = $("#storyCompleteDialog").cloneNode(true);
+remakeDialog.id = "remakeDialog";
+remakeDialog.querySelectorAll("[id]").forEach((element) => {
+  const oldId = element.id;
+  const newId = `remake-${oldId}`;
+  element.id = newId;
+  remakeDialog.querySelectorAll("*").forEach((child) => {
+    for (const attribute of [...child.attributes]) {
+      const value = attribute.value.replaceAll(`url(#${oldId})`, `url(#${newId})`);
+      child.setAttribute(attribute.name, value === `#${oldId}` ? `#${newId}` : value);
+    }
+  });
+});
+remakeDialog.removeAttribute("aria-labelledby");
+remakeDialog.removeAttribute("aria-describedby");
+remakeDialog.setAttribute("aria-label", "想重新制作吗？");
+remakeDialog.querySelector("h2").textContent = "想重新制作吗？";
+const remakeMessage = remakeDialog.querySelector(".heading").nextElementSibling;
+remakeMessage.innerHTML = "<p>小朋友，重新制作就要从揉泥开始啦，</p><p>之前的制作进度也会清空哦！</p>";
+const remakeButtons = remakeDialog.querySelectorAll("form button");
+remakeButtons[0].textContent = "继续制作";
+remakeButtons[0].value = "continue";
+remakeButtons[0].autofocus = true;
+remakeButtons[1].textContent = "从头开始";
+remakeButtons[1].value = "make";
+remakeButtons[1].autofocus = false;
+document.body.append(remakeDialog);
+$("#resetButton").addEventListener("click", () => { remakeDialog.returnValue = ""; remakeDialog.showModal(); });
+remakeDialog.addEventListener("close", () => {
+  if (remakeDialog.returnValue === "make") restartProject();
+  $("#resetButton").focus();
 });
 $("#homeButton").addEventListener("click", () => showExperienceView("home"));
 $("#soundButton").addEventListener("click", (event) => {

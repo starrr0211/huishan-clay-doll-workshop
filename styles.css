@@ -479,6 +479,15 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
 .crafting .topbar button { pointer-events:auto; }
 .crafting .icon-button { width:49px; min-height:49px; }
 .crafting .top-actions { gap:6px; }
+.crafting .topbar .brand, .crafting .topbar .icon-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  width: auto; min-height: 44px; padding: 0 13px; border: 1px solid #fff9ee;
+  border-radius: 12px; color: #70402a; background: #fff8ec;
+  box-shadow: 0 3px 10px #4e281f26;
+}
+.crafting .topbar .brand strong, .crafting .topbar .icon-button small { display: inline; font-size: 14px; letter-spacing: 0; }
+.crafting .topbar .icon-button span { font-size: 18px; }
+.crafting .topbar .icon-button[hidden] { display: none; }
 #craft { --ink: #563325; --panel: #fff6e7; --detail: #a44025; --red: #a64025; --song: "STKaiti","KaiTi","Songti SC",serif; position: relative; height: 100%; min-height: 548px; container-type: inline-size; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; background: linear-gradient(0deg,#481f0e 0px,#481f0e 40px,transparent 121px),#481f0e var(--bench) center 77%/cover no-repeat; color: var(--ink); font: 16px/1.4 "Microsoft YaHei","PingFang SC",sans-serif; isolation: isolate; }
 #craft button { border: 0; appearance: none; padding: 0; margin: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
 #craft button:disabled { cursor: default; }
@@ -686,7 +695,11 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
 }
 @media (max-width:540px) {
   #craft { min-height: 560px; background-position: center bottom; background-size: 100% 100%,auto 100%; }
-  .crafting .top-actions {display:none}
+  .crafting .top-actions {display:flex}
+  .crafting .topbar .icon-button:nth-child(4) {display:inline-flex}
+  .crafting .topbar .brand strong {display:inline}
+  .crafting .topbar .brand, .crafting .topbar .icon-button {padding:0 7px; min-height:40px}
+  .crafting .topbar .brand strong, .crafting .topbar .icon-button small {font-size:12px}
   #craft header { top: 14px; }
   #craft ol { top: 90px; max-width: 99%; justify-content: center; }
   #craft li { padding: 0 clamp(5px,2cqw,10px); font-size: 13px; }
