@@ -82,9 +82,9 @@ const paintParts = {
 };
 
 const paintPatterns = [
-  { label: "团花纹", color: "#d95a70", asset: "新建文件夹/新建文件夹/花纹1.png" },
-  { label: "团鹤纹", color: "#4b8eaa", asset: "新建文件夹/新建文件夹/团鹤纹路1.png" },
-  { label: "寿字纹", color: "#d9a018", asset: "新建文件夹/新建文件夹/寿纹1.png" },
+  { label: "团花纹", asset: "新建文件夹/新建文件夹/花纹1.png" },
+  { label: "团鹤纹", asset: "新建文件夹/新建文件夹/团鹤纹路1.png" },
+  { label: "福字纹", asset: "新建文件夹/新建文件夹/寿纹1.png" },
 ];
 
 const CLOTHES_MASK_ASSET = "新建文件夹/衣服部分.png";
@@ -651,7 +651,6 @@ function snapshot() {
   const serialized = JSON.stringify(state);
   if (history.at(-1) === serialized) return;
   history.push(serialized);
-  if (history.length > 20) history.shift();
 }
 
 function updateState(mutator) {
@@ -836,14 +835,14 @@ function renderOptions() {
       <div class="paint-direct-colors">${swatches.join("")}</div>
     </div>`;
   });
-  const patterns = paintPatterns.map(({ asset, label, color }) => `
+  const patterns = paintPatterns.map(({ asset, label }) => `
     <button class="paint-direct-swatch" type="button" data-pattern-swatch data-pattern-asset="${asset}"
-      style="--swatch:${color}" aria-label="按住拖动${label}到衣服" title="${label}"
+      aria-label="按住拖动${label}到衣服" title="${label}"
       aria-pressed="${state.paintPattern === asset}" ${paintAssetsReady && colorsComplete ? "" : "disabled"}>
-      <i class="paint-color-dot"></i><span>${label}</span>
+      <i class="pattern-preview" style="background-image:url('${paintPreparedAssets[asset]}')" aria-hidden="true"></i><span>${label}</span>
     </button>`);
   group.innerHTML = rows.join("") + `
-    <div class="paint-direct-row patterns ${state.paintPattern ? "done" : ""}">
+    <div class="paint-direct-row patterns">
       <b>纹样${colorsComplete ? "" : '<span class="lock"> · 待解锁</span>'}</b>
       <div class="paint-direct-colors">${patterns.join("")}</div>
       ${colorsComplete ? "" : "<small>四个部位上色后解锁</small>"}
@@ -1125,24 +1124,36 @@ $("#exportButton").addEventListener("click", () => {
   showToast("制作记录已导出");
 });
 
-$("#undoButton").addEventListener("click", () => {
+$("#undoButton").addEventListener("click", async () => {
+  if (paintDropPending) return;
   if (!history.length) { showToast("当前步骤暂无可撤销操作"); return; }
-  const previousState = JSON.parse(history.pop());
+  const previousState = JSON.parse(history.at(-1));
   if (previousState.stage !== state.stage) {
     history = [];
     render();
     showToast("当前步骤暂无可撤销操作");
     return;
   }
+  if (previousState.paintAreas.clothes === CLOTHES_MASK_ASSET && previousState.clothesColor !== state.clothesColor) {
+    paintDropPending = true;
+    $("#undoButton").disabled = true;
+    try {
+      await prepareClothesTint(previousState.clothesColor);
+    } catch (error) {
+      console.error(error);
+      showToast("恢复衣服颜色失败，请再试一次");
+      return;
+    } finally {
+      paintDropPending = false;
+      $("#undoButton").disabled = history.length === 0;
+    }
+    if (!history.length || state.stage !== previousState.stage) return;
+  }
+  history.pop();
   state = previousState;
   saveState();
   render();
   showToast(`已撤销“${currentStage().name}”中的上一步操作`);
-});
-
-$("#redoButton").addEventListener("click", () => {
-  restartProject();
-  showToast("已重新开始制作，从第一步“揉泥”开始");
 });
 
 let paintDrag = null;
@@ -1260,9 +1271,10 @@ $("#optionGroup").addEventListener("click", (event) => {
 
 $("#optionGroup").addEventListener("change", async (event) => {
   const picker = event.target.closest("[data-clothes-palette]");
-  if (!picker || picker.disabled || !paintAssetsReady || state.stage !== 4) return;
+  if (!picker || picker.disabled || !paintAssetsReady || state.stage !== 4 || paintDropPending) return;
   const color = picker.value.toLowerCase();
   picker.disabled = true;
+  paintDropPending = true;
   try {
     await prepareClothesTint(color);
     updateState(() => {
@@ -1275,6 +1287,8 @@ $("#optionGroup").addEventListener("change", async (event) => {
     console.error(error);
     picker.disabled = false;
     showToast("衣服颜色生成失败，请重新选择");
+  } finally {
+    paintDropPending = false;
   }
 });
 
@@ -1290,8 +1304,8 @@ $("#optionGroup").addEventListener("pointerdown", (event) => {
   if (!variant) return;
   const ghost = document.createElement("div");
   ghost.className = "paint-drag-ghost";
-  ghost.style.setProperty("--swatch", variant.color);
-  ghost.innerHTML = `<i></i><span>${isPattern ? variant.label : variant.colorLabel}</span>`;
+  ghost.style.setProperty("--swatch", button.style.getPropertyValue("--swatch"));
+  ghost.append(button.querySelector("i").cloneNode(), button.querySelector("span").cloneNode(true));
   document.body.append(ghost);
   paintDrag = {
     kind,

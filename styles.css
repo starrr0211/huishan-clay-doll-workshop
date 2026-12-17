@@ -858,9 +858,32 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
 #afu-paint .paint-direct-swatch.dragging { opacity: .55; }
 #afu-paint .paint-direct-swatch:disabled { opacity: .48; }
 #afu-paint .patterns { flex-wrap: wrap; }
+/* 取上色图层左袖的纹样，避开领口和衣摆。 */
+#afu-paint .pattern-preview, .paint-drag-ghost .pattern-preview {
+  position: relative;
+  width: clamp(34px, 5.5dvh, 46px);
+  aspect-ratio: 1;
+  height: auto;
+  border: 2px solid #fffaf0;
+  border-radius: 50%;
+  background: #fffaf0 0 48% / 470% auto no-repeat;
+  box-shadow: 0 0 0 1px #80543d45, 0 2px 4px #63372325;
+}
+#afu-paint .patterns [aria-pressed=true] .pattern-preview { box-shadow: 0 0 0 2px #80432a; }
+#afu-paint .patterns [aria-pressed=true] .pattern-preview::after {
+  content: "✓";
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  background: #80432a;
+  color: white;
+  border-radius: 50%;
+  width: 15px;
+  font: bold 11px/15px sans-serif;
+}
 #afu-paint .lock { display: none; }
 #afu-paint .patterns small { flex-basis: 100%; text-align: right; font: 12px/1.4 sans-serif; color: #855942; }
-#afu-paint .history-actions { display: flex; gap: 8px; }
+#afu-paint .history-actions { display: flex; width: 60%; margin-inline: auto; }
 #afu-paint .history-actions button, #afu-paint [data-retry-paint] {
   flex: 1;
   border-radius: 24px;
@@ -874,6 +897,7 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
 .workshop-shell:has(#afu-paint:not([hidden])) .toast { bottom: auto; top: 12px; font-size: 14px; text-align: center; }
 
 @media (max-width:1100px), (max-height:680px) {
+  #afu-paint .pattern-preview { width: 34px; }
   #afu-paint .paint-tools { width: 235px; right: 2%; padding: 0 12px 9px; top: 55%; }
   #afu-paint .paint-direct-row { font-size: 14px; padding: clamp(4px, calc(6dvh - 29px), 8px) 0; }
   #afu-paint .paint-direct-colors { gap: 1px; }
@@ -900,12 +924,11 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
     padding: 5px 8px 8px;
     border-radius: 18px;
   }
-  #afu-paint .figure-wrap { left: 50%; bottom: 326px; height: min(88cqw, calc(100% - 475px), 390px); }
+  #afu-paint .figure-wrap { left: 50%; bottom: 366px; height: min(88cqw, calc(100% - 515px), 390px); }
   #afu-paint .entry { justify-content: start; gap: 4px; font-size: 13px; }
   #afu-paint .buddy { width: 44px; margin-top: -9px; }
   #afu-paint .watch { margin: 0; font-size: 12px; justify-content: start; }
-  #afu-paint .history-actions { position: absolute; top: 6px; right: 7px; gap: 4px; }
-  #afu-paint .history-actions button { width: clamp(52px,15vw,66px); font-size: 12px; }
+  #afu-paint .history-actions { margin-top: 4px; }
   #afu-paint #optionGroup { display: grid; grid-template-columns: repeat(4,1fr); gap: 2px; }
   #afu-paint .paint-direct-row { flex-direction: column; justify-content: start; gap: 3px; padding: 4px 0; font-size: 13px; }
   #afu-paint .paint-direct-row:nth-child(2), #afu-paint .paint-direct-row:nth-child(4), #afu-paint .patterns { grid-column: span 2; }
@@ -918,7 +941,7 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
 }
 @media (max-width:700px) and (max-height:690px) {
   #afu-paint .paint-direct-row:not(.patterns) .paint-direct-swatch span, #afu-paint .clothes-palette-control span { display: none; }
-  #afu-paint .figure-wrap { bottom: 306px; height: min(76cqw, calc(100% - 450px)); }
+  #afu-paint .figure-wrap { bottom: 346px; height: min(76cqw, calc(100% - 490px)); }
 }
 @media (min-width:541px) and (max-height:547px) {
   #afu-paint .paint-direct-row.done b::after { content: ""; }
@@ -930,6 +953,7 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
   #afu-paint .paint-direct-swatch, #afu-paint .clothes-palette-control { min-width: 34px; }
   #afu-paint .paint-direct-row:not(.patterns) .paint-direct-swatch span, #afu-paint .clothes-palette-control span, #afu-paint .patterns small { display: none; }
   #afu-paint .patterns .paint-direct-swatch { font-size: 11px; gap: 1px; }
+  #afu-paint .pattern-preview { width: 30px; }
   #afu-paint .buddy { width: 36px; }
   #afu-paint .entry { font-size: 12px; line-height: 1.3; }
   #afu-paint .watch { font-size: 12px; }
