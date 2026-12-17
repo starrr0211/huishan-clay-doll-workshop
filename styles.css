@@ -71,7 +71,7 @@ body { margin: 0; min-width: 320px; overflow: hidden; }
 .shelf-label small { margin-top: 2px; color: #96705a; font-size: 10px; letter-spacing: .05em; }
 .shelf-object:hover .shelf-label, .shelf-object:focus-visible .shelf-label { opacity: 1; transform: translateX(-50%) translateY(2px); }
 .home-scene .shelf-object { bottom: 14%; width: 17.75vw; }
-.home-scene .shelf-object > img { height: min(18.5vw, 34svh); }
+.home-scene .shelf-object > img { height: min(16.65vw, 30.6svh); }
 .home-scene .shelf-book { left: 12%; }
 .home-scene .shelf-doll { left: 31%; }
 .home-scene .shelf-label {
@@ -112,7 +112,7 @@ body { margin: 0; min-width: 320px; overflow: hidden; }
   .home-scene .shelf-choices { display: flex; align-items: flex-end; justify-content: center; gap: min(5vw, 24px); padding: 16px; }
   .home-scene .shelf-object { position: relative; inset: auto; width: min(43vw, 190px); transform: none; }
   .home-scene .shelf-object:is(:hover, :focus-visible) { transform: scale(1.04); }
-  .home-scene .shelf-object > img { height: min(30vw, 150px, 29svh); margin-bottom: 3px; }
+  .home-scene .shelf-object > img { height: min(27vw, 135px, 26.1svh); margin-bottom: 3px; }
 }
 
 @media (orientation: portrait) {
