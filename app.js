@@ -967,9 +967,13 @@ function loadCraftImages(panel, priority = "auto") {
   }
 }
 
-const craftSounds = { success: new Audio(), error: new Audio() };
+const craftSounds = {
+  success: new Audio(), error: new Audio(),
+  knead: new Audio(), scrape: new Audio(), wind: new Audio(),
+};
 craftSounds.success.volume = .38;
 craftSounds.error.volume = .27;
+craftSounds.knead.loop = craftSounds.scrape.loop = true;
 let lastCraftError = -Infinity;
 
 function playCraftSound(kind) {
@@ -984,9 +988,51 @@ function playCraftSound(kind) {
   sound.play().catch(() => {});
 }
 
+let motionSound;
+let motionIdle;
+let motionFade;
+
+function stopMotionSound() {
+  clearTimeout(motionIdle);
+  cancelAnimationFrame(motionFade);
+  motionSound?.pause();
+  motionSound = null;
+}
+
+function fadeMotionSound() {
+  clearTimeout(motionIdle);
+  if (!motionSound) return;
+  cancelAnimationFrame(motionFade);
+  const start = performance.now();
+  const volume = motionSound.volume;
+  function fade(now) {
+    motionSound.volume = volume * (1 - Math.min(1, Math.max(0, now - start) / 85));
+    if (motionSound.volume > 0) motionFade = requestAnimationFrame(fade);
+    else stopMotionSound();
+  }
+  motionFade = requestAnimationFrame(fade);
+}
+
+function playMotionSound(kind) {
+  if (document.hidden || workshopShell.hidden) return;
+  const sound = craftSounds[kind];
+  if (motionSound !== sound) stopMotionSound();
+  motionSound = sound;
+  clearTimeout(motionIdle);
+  cancelAnimationFrame(motionFade);
+  sound.volume = kind === "knead" ? 1 : .4;
+  if (sound.paused) sound.play().catch(() => {});
+  motionIdle = setTimeout(fadeMotionSound, 130);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopMotionSound();
+});
+
 function leaveCraft() {
   if (activeCraft === null) return;
   craftSteps[activeCraft].leave();
+  stopMotionSound();
   craftPanels[activeCraft].hidden = true;
   activeCraft = null;
 }
@@ -1491,17 +1537,19 @@ function createKneading(root) {
     grip = null;
     if (lump.hasPointerCapture(id)) lump.releasePointerCapture(id);
     lump.classList.remove("pressed");
+    fadeMotionSound();
     save();
     remind();
   }
   function add(n) {
-    if (progress === 100) return;
+    if (progress === 100 || n <= 0) return;
     progress = Math.min(progress + n, 100);
     render();
     if (progress === 100) {
+      stopMotionSound();
       playCraftSound("success");
       release();
-    }
+    } else playMotionSound("knead");
   }
   lump.onpointerdown = e => {
     if (e.button !== 0 || progress === 100 || grip || dialog.open) return;
@@ -1554,6 +1602,7 @@ function createKneading(root) {
   };
   function reset() {
     release();
+    stopMotionSound();
     progress = 0;
     seenTip = false;
     helper.classList.remove("nudge");
@@ -1949,6 +1998,7 @@ function createTrimming(root) {
     remind();
   }
   function change(s) {
+    if (s !== 2) stopMotionSound();
     if (s === 3 && step !== 3) playCraftSound("success");
     step = s;
     render();
@@ -1959,6 +2009,7 @@ function createTrimming(root) {
     const g = drag;
     drag = null;
     if (g.node.hasPointerCapture(g.id)) g.node.releasePointerCapture(g.id);
+    fadeMotionSound();
     tip.setAttribute("visibility", "hidden");
   }
   function reset() {
@@ -2033,7 +2084,10 @@ function createTrimming(root) {
       count = N;
       release();
       change(3);
-    } else draw();
+    } else {
+      playMotionSound("scrape");
+      draw();
+    }
   }
   function end(e, cancel = false) {
     if (drag?.id !== e.pointerId) return;
@@ -2064,6 +2118,7 @@ function createTrimming(root) {
   function along() {
     if (step !== 2 || drag) return;
     for (let i = 0; i < 6 && count < N; i++) mark(done.indexOf(false));
+    if (count < N) playMotionSound("scrape");
     change(count === N ? 3 : 2);
   }
   cut.onkeydown = e => {
@@ -2183,13 +2238,22 @@ function createDrying(root) {
       work.setAttribute("aria-label", done ? "晾干的浅灰色大阿福" : "正在晾干的泥坯");
     }
   }
+  function syncWind() {
+    const wind = craftSounds.wind;
+    if (!frame || !Number.isFinite(wind.duration)) return;
+    wind.playbackRate = wind.duration * 1000 / duration;
+    wind.currentTime = wind.duration * elapsed / duration;
+    wind.play().catch(() => {});
+  }
   function pause() {
+    craftSounds.wind.pause();
     cancelAnimationFrame(frame);
     frame = 0;
     work.classList.remove("active");
   }
   function tick(t) {
     elapsed = Math.min(duration, elapsed + Math.max(0, t - stamp));
+    craftSounds.wind.volume = .22 * Math.min(1, elapsed / 450, (duration - elapsed) / 650);
     stamp = t;
     paint();
     state.progress[3] = Math.floor(100 * elapsed / duration);
@@ -2204,6 +2268,10 @@ function createDrying(root) {
     stamp = performance.now();
     work.classList.add("active");
     frame = requestAnimationFrame(tick);
+    const wind = craftSounds.wind;
+    wind.volume = 0;
+    if (wind.readyState >= 1) syncWind();
+    else wind.addEventListener("loadedmetadata", syncWind, { once: true });
   }
   function start() {
     pause();
