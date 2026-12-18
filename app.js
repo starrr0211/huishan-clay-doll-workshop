@@ -283,8 +283,13 @@ function showExperienceView(view) {
   workshopShell.hidden = view !== "workshop";
   storybookView.hidden = view !== "storybook";
   document.body.dataset.view = view;
-  if (view === "workshop") render();
-  else if (activeCraft !== null) {
+  if (view === "workshop") {
+    for (const [kind, sound] of Object.entries(craftSounds)) {
+      if (!sound.src) sound.src = `assets/craft-${kind}.mp3`;
+    }
+    render();
+  } else if (activeCraft !== null) {
+    for (const sound of Object.values(craftSounds)) sound.pause();
     leaveCraft();
     saveState();
   }
@@ -962,6 +967,23 @@ function loadCraftImages(panel, priority = "auto") {
   }
 }
 
+const craftSounds = { success: new Audio(), error: new Audio() };
+craftSounds.success.volume = .38;
+craftSounds.error.volume = .27;
+let lastCraftError = -Infinity;
+
+function playCraftSound(kind) {
+  if (workshopShell.hidden || document.hidden) return;
+  const sound = craftSounds[kind];
+  if (kind === "error") {
+    const now = performance.now();
+    if (now - lastCraftError < 1000) return;
+    lastCraftError = now;
+  }
+  sound.currentTime = 0;
+  sound.play().catch(() => {});
+}
+
 function leaveCraft() {
   if (activeCraft === null) return;
   craftSteps[activeCraft].leave();
@@ -1312,9 +1334,11 @@ async function endPaintDrag(event, canceled = false) {
     }
     if (state !== project || state.stage !== 4 || workshopShell.hidden) return;
     if (kind === "pattern") {
+      if (!state.paintPattern) playCraftSound("success");
       updateState(() => { state.paintPattern = variant.asset; });
       return;
     }
+    if (!state.paintAreas[part]) playCraftSound("success");
     updateState(() => {
       state.selectedPaintPart = part;
       state.paintSelections[part] = variant.asset;
@@ -1324,6 +1348,7 @@ async function endPaintDrag(event, canceled = false) {
     return;
   }
   renderPaintRegions();
+  playCraftSound("error");
   if (kind === "pattern") showPatternError();
   else showPaintError(part, targetPart, variant.colorLabel);
 }
@@ -1343,6 +1368,7 @@ $("#optionGroup").addEventListener("change", async (event) => {
   paintDropPending = true;
   try {
     await prepareClothesTint(color);
+    if (!state.paintAreas.clothes && state.stage === 4) playCraftSound("success");
     updateState(() => {
       state.clothesColor = color;
       state.selectedPaintPart = "clothes";
@@ -1469,9 +1495,13 @@ function createKneading(root) {
     remind();
   }
   function add(n) {
+    if (progress === 100) return;
     progress = Math.min(progress + n, 100);
     render();
-    if (progress === 100) release();
+    if (progress === 100) {
+      playCraftSound("success");
+      release();
+    }
   }
   lump.onpointerdown = e => {
     if (e.button !== 0 || progress === 100 || grip || dialog.open) return;
@@ -1651,6 +1681,7 @@ function createMolding(root) {
   }
   function advance() {
     step++;
+    if (step === 1 || step === 2) playCraftSound("success");
     miss = false;
     show();
     save();
@@ -1738,6 +1769,7 @@ function createMolding(root) {
         save();
       }
     } else if (g.near) advance();else {
+      if (p === clay && g.moved) playCraftSound("error");
       miss = true;
       reset.disabled = false;
       say("再试试，", step === 0 ? "把泥拖到中间。" : "把小孔对齐。");
@@ -1749,6 +1781,7 @@ function createMolding(root) {
     p.onpointermove = move;
     p.onpointerup = e => {
       if (drag?.id === e.pointerId) {
+        drag.moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 8;
         move(e);
         stop(false);
       }
@@ -1916,6 +1949,7 @@ function createTrimming(root) {
     remind();
   }
   function change(s) {
+    if (s === 3 && step !== 3) playCraftSound("success");
     step = s;
     render();
     save();
@@ -2161,6 +2195,7 @@ function createDrying(root) {
     state.progress[3] = Math.floor(100 * elapsed / duration);
     if (elapsed === duration) {
       pause();
+      playCraftSound("success");
       saveState();
     } else frame = requestAnimationFrame(tick);
   }
