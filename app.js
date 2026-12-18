@@ -637,6 +637,7 @@ function renderWorksHistory() {
 const award = $("#completionCard");
 const artwork = $("#completionFigure");
 let awardTimer;
+let awardSoundTimer;
 let awardId;
 
 async function showAward() {
@@ -660,6 +661,9 @@ async function showAward() {
     award.classList.add("celebrating");
     award.showModal();
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    awardSoundTimer = setTimeout(() => {
+      if (award.open) playCraftSound("award");
+    }, reduced ? 0 : 500);
     if (!reduced) {
       const to = artwork.getBoundingClientRect();
       artwork.animate([
@@ -968,11 +972,12 @@ function loadCraftImages(panel, priority = "auto") {
 }
 
 const craftSounds = {
-  success: new Audio(), error: new Audio(),
+  success: new Audio(), error: new Audio(), award: new Audio(),
   knead: new Audio(), scrape: new Audio(), wind: new Audio(),
 };
 craftSounds.success.volume = .38;
 craftSounds.error.volume = .27;
+craftSounds.award.volume = .42;
 craftSounds.knead.loop = craftSounds.scrape.loop = true;
 let lastCraftError = -Infinity;
 
@@ -2445,6 +2450,8 @@ stageImage.addEventListener("dragstart", (event) => event.preventDefault());
 
 award.addEventListener("close", () => {
   clearTimeout(awardTimer);
+  clearTimeout(awardSoundTimer);
+  craftSounds.award.pause();
   award.querySelectorAll("i").forEach(star => star.remove());
   award.classList.remove("celebrating");
 });
