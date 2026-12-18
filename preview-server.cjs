@@ -12,6 +12,7 @@ const contentTypes = {
   ".webp": "image/webp",
   ".mp4": "video/mp4",
   ".m4a": "audio/mp4",
+  ".mp3": "audio/mpeg",
 };
 
 http.createServer((request, response) => {
@@ -25,7 +26,7 @@ http.createServer((request, response) => {
   }
 
   const extension = path.extname(filePath).toLowerCase();
-  if (extension === ".mp4" || extension === ".m4a") {
+  if (extension === ".mp4" || extension === ".m4a" || extension === ".mp3") {
     fs.stat(filePath, (error, stat) => {
       if (error || !stat.isFile()) return response.writeHead(404).end("Not found");
       const size = stat.size;

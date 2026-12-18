@@ -10,6 +10,7 @@
 !assets/knead-hand*.svg
 !assets/story-page-01.jpg
 !assets/story-audio-[0-9][0-9].wav
+!assets/story-audio-[0-9][0-9].mp3
 !public/
 !public/home-gaze.mp4
 !public/home-music.m4a

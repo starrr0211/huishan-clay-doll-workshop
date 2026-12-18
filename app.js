@@ -26,7 +26,7 @@ const STORY_PAGES = [
   const number = String(index + 1).padStart(2, "0");
   return {
     image: index === 0 ? "assets/story-page-01.jpg" : `assets/story-page-${number}.webp`,
-    audio: `assets/story-audio-${number}.wav`,
+    audio: `assets/story-audio-${number}.${index < 3 ? "mp3" : "wav"}`,
     title,
   };
 });
