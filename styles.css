@@ -550,6 +550,50 @@ body.paint-dragging { user-select: none; cursor: grabbing; }
 .crafting .topbar .brand strong, .crafting .topbar .icon-button small { display: inline; font-size: 14px; letter-spacing: 0; }
 .crafting .topbar .icon-button span { font-size: 18px; }
 .crafting .topbar .icon-button[hidden] { display: none; }
+#craftSoundControls { position: relative; }
+#craftSoundControls svg { width: 21px; height: 21px; stroke: currentColor; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; }
+#soundButton[aria-expanded="true"] { background: #a53e21; color: #fff9e9; }
+#craftSoundPanel {
+  position: absolute; top: calc(100% + 13px); right: 0; width: min(306px, 100vw - 32px);
+  pointer-events: auto; padding: 16px 20px 7px; background: #fff8ea; color: #593321;
+  border: 1px solid #fffaf3; border-radius: 21px; box-shadow: 0 12px 36px #48200738;
+  font: 16px/1.5 "Microsoft YaHei", sans-serif;
+}
+#craftSoundPanel::before { content: ""; position: absolute; left: 33px; top: -7px; width: 16px; height: 16px; transform: rotate(45deg); background: #fff8ea; }
+.crafting .topbar .top-actions > #resetButton { display: inline-flex; }
+@media (min-width: 881px) {
+  #craftSoundPanel { left: 0; right: auto; }
+}
+#craftSoundPanel > div { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; column-gap: 10px; }
+#craftSoundPanel > div + div { border-top: 1px solid #eadac4; padding-top: 14px; margin-top: 4px; }
+#craftSoundPanel button { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; color: #a04020; background: #f9e7d2; }
+#craftSoundPanel button[aria-pressed="true"] { color: #7c6856; background: #efe6db; }
+#craftSoundPanel button[aria-pressed="true"]::after { content: ""; position: absolute; width: 26px; height: 2px; transform: rotate(45deg); background: currentColor; box-shadow: 0 -2px #efe6db; }
+#craftSoundPanel output { color: #9f3c1e; font-size: 15px; font-weight: 600; }
+#craftSoundPanel input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; cursor: pointer; accent-color: #ad4122; }
+@supports selector(input::-webkit-slider-thumb) {
+  #craftSoundPanel input { appearance: none; background: transparent; }
+  #craftSoundPanel input::-webkit-slider-runnable-track { height: 8px; border-radius: 10px; background: linear-gradient(to right,#b14b2a var(--level),#ecdcca var(--level)); }
+  #craftSoundPanel input::-webkit-slider-thumb { appearance: none; width: 23px; height: 23px; border: 3px solid #fffbef; box-shadow: 0 1px 5px #68360a66; border-radius: 50%; background: #ad4122; margin-top: -7px; }
+}
+@media (max-width: 880px) {
+  #workshopShell .top-actions .icon-button { width: 44px; min-height: 44px; padding: 0; }
+  #workshopShell .top-actions .icon-button small { position: absolute; clip-path: inset(50%); }
+  #workshopShell .top-actions > .icon-button { display: inline-flex; }
+  #craftSoundControls { position: static; }
+  #workshopShell .top-actions { position: relative; gap: 4px; }
+  #craftSoundPanel::before { left: auto; right: 109px; }
+}
+@media (max-width: 700px) and (min-height: 548px), (max-width: 540px) {
+  #workshopShell #craftSoundPanel { top: calc(100% + 32px); }
+}
+@media (max-width: 490px) {
+  #workshopShell #craft header { top: 10px; width: calc(100% - 64px); }
+  #workshopShell #craft header span { font-size: 12px; gap: 4px; }
+  #workshopShell #craft header span::before, #workshopShell #craft header span::after { width: 8px; }
+  #workshopShell #craft h2 { font-size: 23px; letter-spacing: .04em; padding: 0; }
+  #workshopShell #craft header:has(+ ol li:nth-child(3)[aria-current]) h2 { margin-top: 19px; margin-left: 64px; }
+}
 #craft { --ink: #563325; --panel: #fff6e7; --detail: #a44025; --red: #a64025; --song: "STKaiti","KaiTi","Songti SC",serif; position: relative; height: 100%; min-height: 548px; container-type: inline-size; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden; background: linear-gradient(0deg,#481f0e 0px,#481f0e 40px,transparent 121px),#481f0e var(--bench) center 77%/cover no-repeat; color: var(--ink); font: 16px/1.4 "Microsoft YaHei","PingFang SC",sans-serif; isolation: isolate; }
 #craft button { border: 0; appearance: none; padding: 0; margin: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
 #craft button:disabled { cursor: default; }

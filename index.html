@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=18" />
+    <link rel="stylesheet" href="styles.css?v=20" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -66,7 +66,24 @@
         <div class="top-actions" aria-label="工作台工具">
           <button class="icon-button" id="saveButton" type="button" hidden><span>▣</span><small>保存</small></button>
           <button class="icon-button" id="exportButton" type="button" hidden><span>↗</span><small>导出</small></button>
-          <button class="icon-button" id="soundButton" type="button" aria-pressed="false"><span>♫</span><small>声音</small></button>
+          <div id="craftSoundControls">
+            <button class="icon-button" id="soundButton" type="button" aria-expanded="false" aria-controls="craftSoundPanel">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path id="craftNote" d="M8 17V5L21 2V15M8 9L21 6M8 18a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M21 16a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0"/></svg>
+              <small>声音</small>
+            </button>
+            <section id="craftSoundPanel" aria-label="工坊声音设置" hidden>
+              <div>
+                <button type="button" aria-label="背景音乐静音" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#craftNote"/></svg></button>
+                <label for="craftMusicLevel">背景音乐</label><output for="craftMusicLevel"></output>
+                <input id="craftMusicLevel" type="range" min="0" max="100" value="15">
+              </div>
+              <div>
+                <button type="button" aria-label="操作音效静音" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9H7L12 5V19L7 15H3Z M16 9Q19 12 16 15 M19 5Q26 12 19 19"/></svg></button>
+                <label for="craftEffectsLevel">操作音效</label><output for="craftEffectsLevel"></output>
+                <input id="craftEffectsLevel" type="range" min="0" max="100" value="100">
+              </div>
+            </section>
+          </div>
           <button class="icon-button" id="resetButton" type="button"><span>↻</span><small>重新制作</small></button>
           <button class="icon-button" id="worksHistoryButton" type="button"><span>▤</span><small>我的作品</small></button>
         </div>
@@ -606,6 +623,6 @@
       </dialog>
     </section>
     <script src="paint-local-assets.js"></script>
-    <script src="app.js?v=25"></script>
+    <script src="app.js?v=26"></script>
   </body>
 </html>

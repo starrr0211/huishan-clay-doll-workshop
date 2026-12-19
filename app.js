@@ -288,11 +288,15 @@ function showExperienceView(view) {
       if (!sound.src) sound.src = `assets/craft-${kind}.mp3`;
     }
     render();
-  } else if (activeCraft !== null) {
+  } else {
     for (const sound of Object.values(craftSounds)) sound.pause();
-    leaveCraft();
-    saveState();
+    setCraftPanel(false);
+    if (activeCraft !== null) {
+      leaveCraft();
+      saveState();
+    }
   }
+  syncCraftMusic();
 }
 
 // The sequence runs from looking left to looking right. The middle frame is the poster.
@@ -660,6 +664,7 @@ async function showAward() {
     const from = stageImage.getBoundingClientRect();
     award.classList.add("celebrating");
     award.showModal();
+    syncCraftMusic();
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     awardSoundTimer = setTimeout(() => {
       if (award.open) playCraftSound("award");
@@ -975,9 +980,64 @@ const craftSounds = {
   success: new Audio(), error: new Audio(), award: new Audio(),
   knead: new Audio(), scrape: new Audio(), wind: new Audio(),
 };
-craftSounds.success.volume = .38;
-craftSounds.error.volume = .27;
-craftSounds.award.volume = .42;
+const craftLevels = { success: .38, error: .27, award: .42, knead: 1, scrape: .4, wind: .22 };
+const craftEffects = $("#craftEffectsLevel");
+const craftMusic = $("#craftMusicLevel");
+const craftPanel = $("#craftSoundPanel");
+const soundButton = $("#soundButton");
+const craftTune = [64,67,69,0,72,69,67,64,62,0,64,67,62,0,60,0,57,60,64,67,69,0,67,64,62,64,60,57,55,0,60,0];
+let musicContext, musicGain, musicTimer;
+let musicBeat = 0;
+
+function playCraftBeat() {
+  const t = musicContext.currentTime + .01;
+  function pluck(note, amplitude, duration) {
+    for (const [harmonic, strength] of [[1, 1], [2, .26], [3, .09]]) {
+      const osc = musicContext.createOscillator();
+      const gain = musicContext.createGain();
+      osc.frequency.value = 440 * 2 ** ((note - 69) / 12) * harmonic;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(amplitude * strength, t + .018);
+      gain.gain.exponentialRampToValueAtTime(.00001, t + duration / Math.sqrt(harmonic));
+      osc.connect(gain).connect(musicGain);
+      osc.start(t);
+      osc.stop(t + duration);
+    }
+  }
+  if (musicBeat % 4 === 0) pluck([48,45,43,48,45,41,43,48][musicBeat / 4], .14, 3.2);
+  if (craftTune[musicBeat]) pluck(craftTune[musicBeat], .19, 2.2);
+  musicBeat = (musicBeat + 1) % craftTune.length;
+}
+
+function syncCraftMusic() {
+  const volume = workshopShell.hidden || document.hidden || award.open ? 0 : craftMusic.valueAsNumber / 100;
+  if (!volume) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+    if (musicGain) musicGain.gain.setTargetAtTime(0, musicContext.currentTime, .04);
+    return;
+  }
+  if (!window.AudioContext) return;
+  if (!musicContext) {
+    musicContext = new AudioContext();
+    musicGain = musicContext.createGain();
+    musicGain.gain.value = 0;
+    musicGain.connect(musicContext.destination);
+  }
+  if (musicContext.state === "suspended") musicContext.resume().catch(() => {});
+  musicGain.gain.setTargetAtTime(volume, musicContext.currentTime, .025);
+  if (!musicTimer) {
+    playCraftBeat();
+    musicTimer = setInterval(playCraftBeat, 430);
+  }
+}
+
+function setEffectLevel(kind, envelope = 1) {
+  const sound = craftSounds[kind];
+  sound.envelope = envelope;
+  sound.volume = craftLevels[kind] * envelope * (craftEffects.valueAsNumber / 100);
+  sound.muted = craftEffects.valueAsNumber === 0;
+}
 craftSounds.knead.loop = craftSounds.scrape.loop = true;
 let lastCraftError = -Infinity;
 
@@ -1009,10 +1069,11 @@ function fadeMotionSound() {
   if (!motionSound) return;
   cancelAnimationFrame(motionFade);
   const start = performance.now();
-  const volume = motionSound.volume;
+  const volume = motionSound.envelope;
+  const kind = motionSound === craftSounds.knead ? "knead" : "scrape";
   function fade(now) {
-    motionSound.volume = volume * (1 - Math.min(1, Math.max(0, now - start) / 85));
-    if (motionSound.volume > 0) motionFade = requestAnimationFrame(fade);
+    setEffectLevel(kind, volume * (1 - Math.min(1, Math.max(0, now - start) / 85)));
+    if (motionSound.envelope > 0) motionFade = requestAnimationFrame(fade);
     else stopMotionSound();
   }
   motionFade = requestAnimationFrame(fade);
@@ -1025,12 +1086,13 @@ function playMotionSound(kind) {
   motionSound = sound;
   clearTimeout(motionIdle);
   cancelAnimationFrame(motionFade);
-  sound.volume = kind === "knead" ? 1 : .4;
+  setEffectLevel(kind);
   if (sound.paused) sound.play().catch(() => {});
   motionIdle = setTimeout(fadeMotionSound, 130);
 }
 
 document.addEventListener("visibilitychange", () => {
+  syncCraftMusic();
   if (document.hidden) stopMotionSound();
 });
 
@@ -1240,12 +1302,54 @@ remakeDialog.addEventListener("close", () => {
   $("#resetButton").focus();
 });
 $("#homeButton").addEventListener("click", () => showExperienceView("home"));
-$("#soundButton").addEventListener("click", (event) => {
-  const button = event.currentTarget;
-  const enabled = button.getAttribute("aria-pressed") !== "true";
-  button.setAttribute("aria-pressed", String(enabled));
-  showToast(enabled ? "声音提示已开启" : "声音提示已关闭");
+function setCraftPanel(open) {
+  craftPanel.hidden = !open;
+  soundButton.setAttribute("aria-expanded", String(open));
+}
+
+soundButton.addEventListener("click", () => setCraftPanel(craftPanel.hidden));
+document.addEventListener("pointerdown", event => {
+  if (!craftPanel.hidden && !event.target.closest("#craftSoundControls")) setCraftPanel(false);
 });
+$("#craftSoundControls").addEventListener("focusout", event => {
+  if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setCraftPanel(false);
+});
+
+for (const slider of [craftMusic, craftEffects]) {
+  const row = slider.parentElement;
+  const mute = row.querySelector("button");
+  const key = "huishan-" + slider.id;
+  let last = slider.valueAsNumber;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved?.last > 0 && saved.last <= 100) {
+      last = saved.last;
+      slider.value = saved.muted ? 0 : last;
+    }
+  } catch {}
+  function applyLevel() {
+    const value = slider.valueAsNumber;
+    if (value) last = value;
+    mute.setAttribute("aria-pressed", String(!value));
+    row.querySelector("output").value = value + "%";
+    slider.style.setProperty("--level", value + "%");
+    if (slider === craftMusic) syncCraftMusic();
+    else for (const kind of Object.keys(craftSounds)) setEffectLevel(kind, craftSounds[kind].envelope);
+  }
+  function saveLevel() {
+    const muted = !slider.valueAsNumber;
+    try { localStorage.setItem(key, JSON.stringify({ last, muted })); } catch {}
+    if (slider === craftEffects && !muted) playCraftSound("success");
+  }
+  slider.addEventListener("input", applyLevel);
+  slider.addEventListener("change", saveLevel);
+  mute.addEventListener("click", () => {
+    slider.value = slider.valueAsNumber ? 0 : last;
+    applyLevel();
+    saveLevel();
+  });
+  applyLevel();
+}
 
 $("#exportButton").addEventListener("click", () => {
   const data = {
@@ -2258,7 +2362,7 @@ function createDrying(root) {
   }
   function tick(t) {
     elapsed = Math.min(duration, elapsed + Math.max(0, t - stamp));
-    craftSounds.wind.volume = .22 * Math.min(1, elapsed / 450, (duration - elapsed) / 650);
+    setEffectLevel("wind", Math.min(1, elapsed / 450, (duration - elapsed) / 650));
     stamp = t;
     paint();
     state.progress[3] = Math.floor(100 * elapsed / duration);
@@ -2274,7 +2378,7 @@ function createDrying(root) {
     work.classList.add("active");
     frame = requestAnimationFrame(tick);
     const wind = craftSounds.wind;
-    wind.volume = 0;
+    setEffectLevel("wind", 0);
     if (wind.readyState >= 1) syncWind();
     else wind.addEventListener("loadedmetadata", syncWind, { once: true });
   }
@@ -2449,6 +2553,7 @@ function setupPaintLesson(root) {
 stageImage.addEventListener("dragstart", (event) => event.preventDefault());
 
 award.addEventListener("close", () => {
+  syncCraftMusic();
   clearTimeout(awardTimer);
   clearTimeout(awardSoundTimer);
   craftSounds.award.pause();
@@ -2492,6 +2597,13 @@ $("#finishButton").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (event) => {
+  if (!craftPanel.hidden) {
+    if (event.key === "Escape") {
+      setCraftPanel(false);
+      soundButton.focus();
+    }
+    return;
+  }
   if (storyCompleteDialog.open) return;
   if (event.key === "Escape" && !homeMusicPanel.hidden) {
     setHomeMusicPanel(false);
