@@ -33,9 +33,10 @@ const STORY_PAGES = [
 });
 const storyImagePreloads = new Map();
 
-function loadStoryImage(source) {
+function loadStoryImage(source, priority = "high") {
   return new Promise((resolve) => {
     const image = new Image();
+    image.fetchPriority = priority;
     const timeout = setTimeout(() => {
       image.removeAttribute("src");
       resolve(null);
@@ -51,9 +52,8 @@ function loadStoryImage(source) {
 function preloadStoryImage(pageIndex) {
   const { image: source, lite } = STORY_PAGES[pageIndex];
   if (!storyImagePreloads.has(source)) {
-    const small = innerWidth <= 900 || navigator.connection?.saveData;
-    const ready = loadStoryImage(small ? lite : source).then(async (image) => {
-      if (!image) image = await loadStoryImage(small ? source : lite);
+    const ready = loadStoryImage(lite).then(async (image) => {
+      if (!image) image = await loadStoryImage(source);
       if (!image && storyImagePreloads.get(source) === ready) storyImagePreloads.delete(source);
       return image;
     });
@@ -205,6 +205,9 @@ try {
   // Reading can still be completed when browser storage is unavailable.
 }
 let storyFinished = storyReadPages.size === STORY_PAGES.length;
+const firstStoryPage = storyFinished ? 0 : storyResumeIndex ?? 0;
+preloadStoryImage(firstStoryPage);
+if (isStoryPage(firstStoryPage + 1)) preloadStoryImage(firstStoryPage + 1);
 
 function loadState() {
   try {
@@ -403,14 +406,13 @@ function enterHomeFromIntro() {
   if (introScreen.classList.contains("is-leaving")) return;
   homeScene.hidden = false;
   playHomeMusic();
-  preloadStoryImage(storyFinished ? 0 : storyResumeIndex ?? 0);
-  preloadHomeGazeFrames();
   document.body.dataset.view = "home";
   introScreen.classList.add("is-leaving");
   window.setTimeout(() => {
     introScreen.hidden = true;
     introScreen.classList.remove("is-leaving");
     $("#openStorybook").focus();
+    if (!homeScene.hidden) preloadHomeGazeFrames();
   }, 760);
 }
 
@@ -560,7 +562,7 @@ function animateStoryTurn(page, previous, forward) {
   const animation = leaf.animate([
     { transform: "rotateY(0deg)" },
     { transform: `rotateY(${forward ? -180 : 180}deg)` },
-  ], { duration: 590, easing: "cubic-bezier(.44,.10,.31,1)", fill: "forwards" });
+  ], { duration: 420, easing: "cubic-bezier(.44,.10,.31,1)", fill: "forwards" });
   storyAnimation = animation;
   function cleanUp() {
     turn.remove();
@@ -647,14 +649,27 @@ async function turnStoryPage(nextPage, { resume = false } = {}) {
     showStoryInvite();
   }
   applyStoryNavigation();
+  if (image.src.endsWith(STORY_PAGES[nextPage].lite) &&
+      image.naturalWidth < $("#storybookBook").clientWidth * devicePixelRatio && !navigator.connection?.saveData) {
+    setTimeout(async () => {
+      if (request !== storyRequest) return;
+      const source = STORY_PAGES[nextPage].image;
+      const full = await loadStoryImage(source, "low");
+      if (!full || request !== storyRequest) return;
+      storyImagePreloads.set(source, Promise.resolve(full));
+      applyStoryPage(full);
+    }, 1200);
+  }
 }
 
 function preloadAdjacentStoryPages() {
-  const adjacent = STORY_PAGES.slice(Math.max(0, storyPageIndex - 1), storyPageIndex + 2);
+  const adjacent = STORY_PAGES.slice(Math.max(0, storyPageIndex - 2), storyPageIndex + 3);
   for (const source of storyImagePreloads.keys()) {
     if (!adjacent.some((page) => page.image === source)) storyImagePreloads.delete(source);
   }
-  if (storyPageIndex < STORY_PAGES.length - 1) preloadStoryImage(storyPageIndex + 1);
+  for (const index of [storyPageIndex + 1, storyPageIndex + 2, storyPageIndex - 1]) {
+    if (isStoryPage(index)) preloadStoryImage(index);
+  }
 }
 
 function renderWorksHistory() {

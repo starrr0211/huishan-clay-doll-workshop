@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
     <link rel="stylesheet" href="styles.css?v=21" />
-    <link rel="preload" href="app.js?v=29" as="script" />
+    <link rel="preload" href="app.js?v=30" as="script" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -21,7 +21,7 @@
     <main class="home-scene" id="homeScene" aria-label="惠山泥人工坊首页" hidden>
       <img class="home-gaze-frame" src="assets/home-gaze-poster.webp" alt="" fetchpriority="high" />
       <h1 class="home-title"><img src="assets/home-title-lite.webp" width="914" height="532" alt="来自惠山的泥人" /></h1>
-      <audio id="homeMusic" src="public/home-music-lite.m4a" preload="metadata" loop hidden></audio>
+      <audio id="homeMusic" src="public/home-music-lite.m4a" preload="none" loop hidden></audio>
       <div class="home-music" id="homeMusicControls">
         <button class="home-music-icon" id="homeMusicButton" type="button" aria-label="背景音乐音量" aria-expanded="false" aria-controls="homeMusicPanel" title="背景音乐音量">♫</button>
         <div class="home-music-panel" id="homeMusicPanel" hidden>
@@ -625,6 +625,6 @@
         </div>
       </dialog>
     </section>
-    <script src="app.js?v=29"></script>
+    <script src="app.js?v=30"></script>
   </body>
 </html>
