@@ -159,6 +159,7 @@ const storybookView = $("#storybookView");
 const storyCompleteDialog = $("#storyCompleteDialog");
 const storybookNext = $("#storybookNext");
 const storybookAudio = $("#storybookAudio");
+const storyTurnSound = new Audio();
 const storybookListen = $("#storybookListen");
 const stageImage = $("#stageImage");
 const figureWrap = $("#figureWrap");
@@ -266,6 +267,7 @@ function showExperienceView(view) {
   if (view !== "storybook") {
     closeStorybookToc();
     stopStoryReading();
+    storyTurnSound.pause();
     storyRequest += 1;
     storyAnimation?.cancel();
   }
@@ -577,13 +579,19 @@ async function turnStoryPage(nextPage, { resume = false } = {}) {
 
   const page = $("#storybookPage");
   const forward = nextPage > storyPageIndex;
-  const motion = storyPageIndex >= 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const turning = storyPageIndex >= 0;
+  const motion = turning && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const previous = motion ? copyStorySpread(page) : null;
   storyPageIndex = nextPage;
   applyStoryPage(image);
   if (resume) resumeNote.textContent = `接着上次读 · 第 ${nextPage + 1} 页`;
   renderStoryProgress();
   preloadAdjacentStoryPages();
+  if (turning && !document.hidden && craftEffects.valueAsNumber > 0) {
+    storyTurnSound.volume = .25 * craftEffects.valueAsNumber / 100;
+    storyTurnSound.currentTime = 0;
+    storyTurnSound.play().catch(() => {});
+  }
   if (previous) {
     const animation = animateStoryTurn(page, previous, forward);
     applyStoryNavigation();
@@ -1194,6 +1202,7 @@ $("#nextButton").addEventListener("click", completeCurrentStage);
 $("#prevButton").addEventListener("click", goPrevious);
 introScreen.addEventListener("click", enterHomeFromIntro);
 $("#openStorybook").addEventListener("click", () => {
+  if (!storyTurnSound.src) storyTurnSound.src = "assets/story-turn.mp3";
   const resume = !storyFinished && storyResumeIndex !== null;
   storyPageIndex = -1;
   storyTargetIndex = -1;
