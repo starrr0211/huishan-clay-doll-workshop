@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#d9b49a" />
     <title>惠山泥人工坊 · 制作体验</title>
-    <link rel="stylesheet" href="styles.css?v=20" />
+    <link rel="stylesheet" href="styles.css?v=21" />
+    <link rel="preload" href="app.js?v=29" as="script" />
   </head>
   <body>
     <section class="intro-screen" id="introScreen" aria-label="惠山泥人工坊引入页">
@@ -19,8 +20,8 @@
 
     <main class="home-scene" id="homeScene" aria-label="惠山泥人工坊首页" hidden>
       <img class="home-gaze-frame" src="assets/home-gaze-poster.webp" alt="" fetchpriority="high" />
-      <h1 class="home-title"><img src="assets/home-title.webp" width="914" height="532" alt="来自惠山的泥人" /></h1>
-      <audio id="homeMusic" src="public/home-music-lite.m4a" preload="none" loop hidden></audio>
+      <h1 class="home-title"><img src="assets/home-title-lite.webp" width="914" height="532" alt="来自惠山的泥人" /></h1>
+      <audio id="homeMusic" src="public/home-music-lite.m4a" preload="metadata" loop hidden></audio>
       <div class="home-music" id="homeMusicControls">
         <button class="home-music-icon" id="homeMusicButton" type="button" aria-label="背景音乐音量" aria-expanded="false" aria-controls="homeMusicPanel" title="背景音乐音量">♫</button>
         <div class="home-music-panel" id="homeMusicPanel" hidden>
@@ -34,12 +35,12 @@
       <div class="shelf-choices" aria-label="体验入口">
         <button class="shelf-object shelf-book" id="openStorybook" type="button">
           <span class="object-glow" aria-hidden="true"></span>
-          <img src="assets/book-cover.webp" alt="《来自惠山的泥人》绘本" draggable="false" decoding="async" />
+        <img src="assets/book-cover-lite.webp" alt="《来自惠山的泥人》绘本" draggable="false" decoding="async" />
           <span class="shelf-label"><b id="storyEntryLabel">翻阅绘本</b><small id="storyEntryDetail">读一读大阿福的故事</small></span>
         </button>
         <button class="shelf-object shelf-doll" id="openWorkshop" type="button">
           <span class="object-glow" aria-hidden="true"></span>
-          <img src="assets/home-doll.webp" alt="等待制作的大阿福泥人" draggable="false" decoding="async" />
+        <img src="assets/home-doll-lite.webp" alt="等待制作的大阿福泥人" draggable="false" decoding="async" />
           <span class="shelf-label"><b>开始制作</b><small id="workshopEntryDetail">读完故事就能制作哦</small></span>
         </button>
       </div>
@@ -525,6 +526,7 @@
       <p class="storybook-resume" id="storybookResume" role="status" hidden></p>
       <div class="storybook-stage">
         <article class="storybook-book" id="storybookBook">
+          <div id="storybookLoading" role="status" hidden></div>
           <div class="storybook-page" id="storybookPage" hidden>
             <div class="storybook-art"><img id="storybookImage" alt="" /></div>
           </div>
@@ -549,6 +551,7 @@
           </div>
         </div>
         <p class="storybook-status" id="storybookStatus" role="status"></p>
+        <button class="storybook-button storybook-primary" id="storybookRetry" type="button" hidden></button>
         <div class="storybook-progress" id="storybookProgress" hidden>
           <p id="storybookProgressMessage" role="status"></p>
           <button class="storybook-button storybook-primary" id="storybookCatchUp" type="button" hidden>去看漏掉的页面</button>
@@ -622,7 +625,6 @@
         </div>
       </dialog>
     </section>
-    <script src="paint-local-assets.js"></script>
-    <script src="app.js?v=27"></script>
+    <script src="app.js?v=29"></script>
   </body>
 </html>

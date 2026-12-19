@@ -160,6 +160,7 @@ body { margin: 0; min-width: 320px; overflow: hidden; }
 #storybookHome { justify-self: start; background: var(--reader-paper); box-shadow: 0 2px 8px #4d291e42; }
 .storybook-resume { width: fit-content; margin: 0 auto 10px; padding: 4px 12px; border-radius: 99px; font-size: 13px; color: var(--reader-green); background: var(--reader-green-light); }
 .storybook-stage { display: grid; place-items: center; }
+#storybookLoading:not([hidden]) { position: absolute; inset: 0; display: grid; place-items: center; color: #78462d; font-size: clamp(16px, 2vw, 23px); }
 .storybook-book {
   --book-ratio: calc(2580 / 1079);
   --book-mat: clamp(4px, .78vw, 9px);

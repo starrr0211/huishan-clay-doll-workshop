@@ -26,20 +26,36 @@ const STORY_PAGES = [
   const number = String(index + 1).padStart(2, "0");
   return {
     image: index === 0 ? "assets/story-page-01.jpg" : `assets/story-page-${number}.webp`,
+    lite: `assets/story-page-${number}-lite.webp`,
     audio: `assets/story-audio-${number}.${index < 3 ? "mp3" : "wav"}`,
     title,
   };
 });
 const storyImagePreloads = new Map();
 
-function preloadStoryImage(pageIndex) {
-  const { image: source } = STORY_PAGES[pageIndex];
-  if (!storyImagePreloads.has(source)) {
+function loadStoryImage(source) {
+  return new Promise((resolve) => {
     const image = new Image();
+    const timeout = setTimeout(() => {
+      image.removeAttribute("src");
+      resolve(null);
+    }, 6000);
+    image.onload = image.onerror = () => {
+      clearTimeout(timeout);
+      resolve(image.naturalWidth ? image : null);
+    };
     image.src = source;
-    const ready = image.decode().then(() => image).catch(() => {
-      if (storyImagePreloads.get(source) === ready) storyImagePreloads.delete(source);
-      return null;
+  });
+}
+
+function preloadStoryImage(pageIndex) {
+  const { image: source, lite } = STORY_PAGES[pageIndex];
+  if (!storyImagePreloads.has(source)) {
+    const small = innerWidth <= 900 || navigator.connection?.saveData;
+    const ready = loadStoryImage(small ? lite : source).then(async (image) => {
+      if (!image) image = await loadStoryImage(small ? source : lite);
+      if (!image && storyImagePreloads.get(source) === ready) storyImagePreloads.delete(source);
+      return image;
     });
     storyImagePreloads.set(source, ready);
   }
@@ -387,13 +403,14 @@ function enterHomeFromIntro() {
   if (introScreen.classList.contains("is-leaving")) return;
   homeScene.hidden = false;
   playHomeMusic();
+  preloadStoryImage(storyFinished ? 0 : storyResumeIndex ?? 0);
+  preloadHomeGazeFrames();
   document.body.dataset.view = "home";
   introScreen.classList.add("is-leaving");
   window.setTimeout(() => {
     introScreen.hidden = true;
     introScreen.classList.remove("is-leaving");
     $("#openStorybook").focus();
-    if (!homeScene.hidden) preloadHomeGazeFrames();
   }, 760);
 }
 
@@ -557,20 +574,36 @@ async function turnStoryPage(nextPage, { resume = false } = {}) {
   if (!isStoryPage(nextPage) || nextPage === storyTargetIndex) return;
   const request = ++storyRequest;
   const status = $("#storybookStatus");
+  const loading = $("#storybookLoading");
+  const retry = $("#storybookRetry");
   const resumeNote = $("#storybookResume");
   stopStoryReading();
   storyTargetIndex = nextPage;
   status.textContent = "";
-  resumeNote.hidden = !resume;
+  retry.hidden = true;
+  resumeNote.hidden = true;
   applyStoryNavigation();
   if (nextPage === storyPageIndex) return;
 
+  const message = `正在打开第 ${nextPage + 1} 页…`;
+  loading.hidden = storyPageIndex >= 0;
+  loading.textContent = message;
+  const waiting = setTimeout(() => {
+    if (request === storyRequest && storyPageIndex >= 0) status.textContent = message;
+  }, 350);
   const image = await preloadStoryImage(nextPage);
+  clearTimeout(waiting);
   if (request !== storyRequest) return;
+  loading.hidden = true;
+  status.textContent = "";
   if (!image) {
     storyTargetIndex = storyPageIndex;
     applyStoryNavigation();
-    status.textContent = "插图加载失败，可以从目录再试一次。";
+    loading.textContent = `第 ${nextPage + 1} 页还没打开`;
+    loading.hidden = storyPageIndex >= 0;
+    retry.textContent = `重新加载第 ${nextPage + 1} 页`;
+    retry.hidden = false;
+    retry.onclick = () => turnStoryPage(nextPage, { resume });
     return;
   }
 
@@ -584,6 +617,7 @@ async function turnStoryPage(nextPage, { resume = false } = {}) {
   const previous = motion ? copyStorySpread(page) : null;
   storyPageIndex = nextPage;
   applyStoryPage(image);
+  resumeNote.hidden = !resume;
   if (resume) resumeNote.textContent = `接着上次读 · 第 ${nextPage + 1} 页`;
   renderStoryProgress();
   preloadAdjacentStoryPages();
@@ -855,6 +889,15 @@ async function prepareClothesTint(color) {
 
 async function preparePaintAssets() {
   try {
+    if (location.protocol === "file:" && !window.paintLocalAssets) {
+      await new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "paint-local-assets.js";
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+      });
+    }
     const masks = Object.entries(PAINT_MASK_ASSETS).map(async ([part, source]) => {
       if (paintHitMasks[part]) return;
       const image = await loadPaintImage(source);
