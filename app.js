@@ -27,10 +27,11 @@ const STORY_PAGES = [
   "大阿福的由来",
 ].map((title, index) => {
   const number = String(index + 1).padStart(2, "0");
+  const revision = ["06", "08", "10"].includes(number) ? "final2" : "final1";
   return {
-    image: `assets/story-page-${number}.webp?v=final1`,
-    lite: `assets/story-page-${number}-lite.webp?v=final1`,
-    audio: index < 17 ? `assets/story-audio-${number}.${index < 3 ? "mp3" : "wav"}` : null,
+    image: `assets/story-page-${number}.webp?v=${revision}`,
+    lite: `assets/story-page-${number}-lite.webp?v=${revision}`,
+    audio: index < 17 ? `assets/story-audio-${number}.${index < 9 ? "mp3" : "wav"}` : null,
     title,
   };
 });
