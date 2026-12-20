@@ -22,12 +22,15 @@ const STORY_PAGES = [
   "村边的角兽",
   "大阿福抱着小兽",
   "村口相迎",
+  "田野里的说笑声",
+  "好日子又回来啦",
+  "大阿福的由来",
 ].map((title, index) => {
   const number = String(index + 1).padStart(2, "0");
   return {
-    image: index === 0 ? "assets/story-page-01.jpg" : `assets/story-page-${number}.webp`,
-    lite: `assets/story-page-${number}-lite.webp`,
-    audio: `assets/story-audio-${number}.${index < 3 ? "mp3" : "wav"}`,
+    image: `assets/story-page-${number}.webp?v=final1`,
+    lite: `assets/story-page-${number}-lite.webp?v=final1`,
+    audio: index < 17 ? `assets/story-audio-${number}.${index < 3 ? "mp3" : "wav"}` : null,
     title,
   };
 });
@@ -200,7 +203,11 @@ try {
     progress.read.filter(isStoryPage).forEach((index) => storyReadPages.add(index));
     if (storyReadPages.has(progress.last)) storyResumeIndex = progress.last;
   }
-  if (legacyComplete) STORY_PAGES.forEach((_, index) => storyReadPages.add(index));
+  if (legacyComplete) {
+    // The previous edition ended on page 17.
+    for (let index = 0; index < 17; index++) storyReadPages.add(index);
+    if (storyReadPages.size === 17) storyResumeIndex = 16;
+  }
 } catch (_) {
   // Reading can still be completed when browser storage is unavailable.
 }
@@ -474,7 +481,9 @@ function applyStoryNavigation() {
   $("#storybookPrev").disabled = storyTargetIndex <= 0;
   storybookNext.disabled = (storyPageIndex < 0 && storyTargetIndex >= 0) || storyTargetIndex >= STORY_PAGES.length - 1;
   const settling = storyPageIndex < 0 || storyTargetIndex !== storyPageIndex || Boolean(storyAnimation);
-  storybookListen.disabled = settling;
+  const hasAudio = Boolean(STORY_PAGES[storyPageIndex]?.audio);
+  storybookListen.disabled = settling || !hasAudio;
+  if (!settling) $("#storybookListenLabel").textContent = hasAudio ? "朗读本页" : "暂无朗读";
   $("#storybookCatchUp").disabled = settling;
 }
 
