@@ -213,6 +213,7 @@ try {
   // Reading can still be completed when browser storage is unavailable.
 }
 let storyFinished = storyReadPages.size === STORY_PAGES.length;
+let storyFinishPage = -1;
 const firstStoryPage = storyFinished ? 0 : storyResumeIndex ?? 0;
 preloadStoryImage(firstStoryPage);
 if (isStoryPage(firstStoryPage + 1)) preloadStoryImage(firstStoryPage + 1);
@@ -480,8 +481,11 @@ function renderStoryProgress() {
 
 function applyStoryNavigation() {
   $("#storybookPrev").disabled = storyTargetIndex <= 0;
-  storybookNext.disabled = (storyPageIndex < 0 && storyTargetIndex >= 0) || storyTargetIndex >= STORY_PAGES.length - 1;
   const settling = storyPageIndex < 0 || storyTargetIndex !== storyPageIndex || Boolean(storyAnimation);
+  const canFinish = !settling && storyFinished && storyPageIndex === storyFinishPage;
+  storybookNext.disabled = storyPageIndex < 0 || storyTargetIndex === STORY_PAGES.length - 1;
+  storybookNext.hidden = canFinish;
+  $("#storybookFinish").hidden = !canFinish;
   const hasAudio = Boolean(STORY_PAGES[storyPageIndex]?.audio);
   storybookListen.disabled = settling || !hasAudio;
   if (!settling) $("#storybookListenLabel").textContent = hasAudio ? "朗读本页" : "暂无朗读";
@@ -652,12 +656,7 @@ async function turnStoryPage(nextPage, { resume = false } = {}) {
   saveStoryProgress(nextPage);
   renderStoryProgress();
   const onLastPage = nextPage === STORY_PAGES.length - 1;
-  if (!resume && storyFinished && (!wasFinished || onLastPage)) {
-    // Keep the current page visible behind the invitation.
-    storyTargetIndex = storyPageIndex;
-    storyRequest += 1;
-    showStoryInvite();
-  }
+  storyFinishPage = storyFinished && (!wasFinished || onLastPage) ? nextPage : -1;
   applyStoryNavigation();
   if (image.src.endsWith(STORY_PAGES[nextPage].lite) &&
       image.naturalWidth < $("#storybookBook").clientWidth * devicePixelRatio && !navigator.connection?.saveData) {
@@ -1305,6 +1304,7 @@ $("#storybookHome").addEventListener("click", () => {
 });
 $("#storybookPrev").addEventListener("click", () => turnStoryPage(storyTargetIndex - 1));
 storybookNext.addEventListener("click", () => turnStoryPage(storyTargetIndex + 1));
+$("#storybookFinish").addEventListener("click", showStoryInvite);
 storybookListen.addEventListener("click", toggleStoryReading);
 storybookAudio.addEventListener("ended", stopStoryReading);
 $("#storybookCatchUp").addEventListener("click", async () => {
