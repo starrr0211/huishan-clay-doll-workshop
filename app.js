@@ -31,7 +31,7 @@ const STORY_PAGES = [
   return {
     image: `assets/story-page-${number}.webp?v=${revision}`,
     lite: `assets/story-page-${number}-lite.webp?v=${revision}`,
-    audio: index < 17 ? `assets/story-audio-${number}.${index < 9 ? "mp3" : "wav"}` : null,
+    audio: `assets/story-audio-${number}.${number === "10" ? "wav" : "mp3"}`,
     title,
   };
 });
